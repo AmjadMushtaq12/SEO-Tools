@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v2.1.0 — 26 tools.
+/* SEO Tools frontend v2.3.0 — 26 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -728,11 +728,12 @@ function renderGrid() {
      (activeCat === "★ Favorites" && favorites.includes(t.id))) &&
     (t.name + " " + t.desc + " " + t.cat).toLowerCase().includes(q));
   $("#grid").innerHTML = list.length ? list.map(t =>
-    `<a class="card" href="#/tool/${t.id}">
+    `<div class="card">
        <button type="button" class="star ${favorites.includes(t.id) ? "on" : ""}"
          data-fav="${t.id}" aria-label="Favourite ${esc(t.name)}">★</button>
-       <div class="icon">${t.icon}</div><h3>${esc(t.name)}</h3>
-       <p>${esc(t.desc)}</p><span class="tag">${esc(t.cat)}</span></a>`).join("")
+       <a class="card-link" href="#/tool/${t.id}" aria-label="Open ${esc(t.name)}">
+       <div class="icon" aria-hidden="true">${t.icon}</div><h3>${esc(t.name)}</h3>
+       <p>${esc(t.desc)}</p><span class="tag">${esc(t.cat)}</span></a></div>`).join("")
     : "<p>No tools match. Try another search" +
       (activeCat === "★ Favorites" ? " — tap ★ on a tool to favourite it." : ".") + "</p>";
   $("#grid").querySelectorAll("[data-fav]").forEach(btn =>
@@ -756,11 +757,28 @@ function renderRecent() {
     `<a href="#/tool/${t.id}">${t.icon} ${esc(t.name)}</a>`).join("");
 }
 
+
+const SITE = "https://seo-tools-delta-six.vercel.app";
+function setMeta(title, desc, path) {
+  document.title = title;
+  const set = (sel, val) => { const el = document.querySelector(sel);
+    if (el) el.setAttribute("content", val); };
+  set('meta[name="description"]', desc);
+  set('meta[property="og:title"]', title);
+  set('meta[property="og:description"]', desc);
+  set('meta[property="og:url"]', SITE + path);
+  set('meta[name="twitter:title"]', title);
+  set('meta[name="twitter:description"]', desc);
+  const canon = document.querySelector('link[rel="canonical"]');
+  if (canon) canon.setAttribute("href", SITE + path);
+}
+
 function showHome() {
   current = null;
   $("#toolView").hidden = true;
   $("#home").hidden = false;
-  document.title = "SEO Tools — 26 Free SEO Tools";
+  setMeta("SEO Tools — 26 Free SEO Tools Online (No Sign-Up)",
+    "26 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid(); renderRecent();
   window.scrollTo(0, 0);
 }
@@ -835,7 +853,8 @@ function openTool(id) {
   $("#toolView").hidden = false;
   $("#toolTitle").textContent = current.icon + " " + current.name;
   $("#toolDesc").textContent = current.desc;
-  document.title = current.name + " — SEO Tools";
+  setMeta(current.name + " — Free Online Tool | SEO Tools",
+    current.desc + " Free online, no sign-up.", "/tools/" + current.id + "/");
   $("#result").innerHTML = "";
   $("#copyBtn").hidden = $("#downloadBtn").hidden = $("#exportBtn").hidden = true;
   $("#sampleBtn").hidden = !current.sample;

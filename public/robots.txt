@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /api/
 
-# If you deploy this site on your own domain, add your sitemap below:
-# Sitemap: https://your-domain.com/sitemap.xml
+Sitemap: https://seo-tools-delta-six.vercel.app/sitemap.xml

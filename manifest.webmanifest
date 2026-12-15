@@ -1,1 +1,25 @@
-{"background_color":"#111a33","description":"26 free SEO tools: audit, keywords, meta tags, sitemap, DNS, SSL and more.","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"favicon.svg","type":"image/svg+xml"}],"name":"SEO Tools","short_name":"SEOTools","start_url":".","theme_color":"#111a33"}
+{
+  "name": "SEO Tools \u2014 26 Free SEO Tools",
+  "short_name": "SEOTools",
+  "id": "/",
+  "start_url": ".",
+  "scope": ".",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": [
+    "productivity",
+    "utilities"
+  ],
+  "description": "26 free SEO tools: audit, keywords, meta tags, sitemap, DNS, SSL and more.",
+  "display": "standalone",
+  "background_color": "#111a33",
+  "theme_color": "#111a33",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "favicon.svg",
+      "type": "image/svg+xml"
+    }
+  ]
+}
