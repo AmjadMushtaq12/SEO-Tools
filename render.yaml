@@ -1,0 +1,24 @@
+# Render Blueprint — deploy with: Render Dashboard → New → Blueprint,
+# pick this repository. Everything below is applied automatically.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: seo-tools
+    runtime: python
+    plan: free
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python3 server.py"
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # Render injects PORT itself — never set PORT manually here.
+      - key: HOST
+        value: 0.0.0.0
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: RATE_LIMIT_PER_MIN
+        value: "120"
+      - key: CORS_ORIGIN
+        value: "*"

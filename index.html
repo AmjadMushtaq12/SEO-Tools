@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEO Tools — 26 Free SEO Tools</title>
+<meta name="description" content="26 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SEO Tools — 26 Free SEO Tools">
+<meta property="og:description" content="Audit, analyse and optimise your website with 26 free SEO tools. No sign-up.">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#111a33">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css?v=2.1.0">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"SEO Tools","applicationCategory":"BusinessApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#/" aria-label="SEO Tools home">🔎 <span>SEO<b>Tools</b></span></a>
+  <nav id="catNav" aria-label="Tool categories"></nav>
+  <button id="themeBtn" class="icon-btn" type="button" aria-label="Toggle dark mode">🌙</button>
+</header>
+<main>
+  <section id="home">
+    <div class="hero">
+      <h1>26 Free SEO Tools</h1>
+      <p>Fast, simple tools for content, keywords, meta tags and technical SEO. No sign-up — everything runs on your own server.</p>
+      <input id="search" type="search" placeholder="Search tools… e.g. keyword, sitemap, dns" aria-label="Search tools">
+      <p id="favHint" class="muted small"></p>
+    </div>
+    <div id="recentWrap" hidden>
+      <h2 class="section-title">Recently used</h2>
+      <div id="recent" class="chips"></div>
+    </div>
+    <div id="grid" class="grid"></div>
+  </section>
+  <section id="toolView" hidden>
+    <a class="back" href="#/">← All tools</a>
+    <h1 id="toolTitle"></h1>
+    <p id="toolDesc" class="muted"></p>
+    <div class="panel">
+      <div id="fields"></div>
+      <div class="actions">
+        <button id="runBtn" class="primary" type="button">Run tool</button>
+        <button id="sampleBtn" type="button">Load example</button>
+        <button id="clearBtn" type="button">Clear</button>
+        <button id="copyBtn" type="button" hidden>Copy result</button>
+        <button id="downloadBtn" type="button" hidden>Download</button>
+        <button id="exportBtn" type="button" hidden>Export JSON</button>
+      </div>
+      <div id="result" class="result" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+<footer>SEO Tools Software v2.1.0 · Frontend + Python backend · Runs locally or on any server</footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js?v=2.1.0"></script>
+</body>
+</html>

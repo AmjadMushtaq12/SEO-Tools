@@ -1,0 +1,11 @@
+services:
+  seo-tools:
+    build: .
+    container_name: seo-tools
+    ports:
+      - "8000:8000"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8000"
+      RATE_LIMIT_PER_MIN: "120"
+    restart: unless-stopped

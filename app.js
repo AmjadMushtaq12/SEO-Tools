@@ -1,0 +1,917 @@
+"use strict";
+/* SEO Tools frontend v2.1.0 — 26 tools.
+   Analysis/network tools call the Python backend API; generators and the
+   image compressor run instantly in the browser. */
+const esc = s => String(s ?? "").replace(/[&<>"']/g,
+  c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+
+async function api(path, data) {
+  let response;
+  try {
+    response = await fetch(path, {method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(data)});
+  } catch (e) {
+    throw new Error("Cannot reach the backend. Is the server running? " +
+      "Start it with run.bat (Windows) or ./run.sh (Mac/Linux).");
+  }
+  const json = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(json.error || `Server error (${response.status}).`);
+  return json;
+}
+
+const pre = t => `<pre>${esc(t)}</pre>`;
+const warningsHtml = list => (list && list.length)
+  ? `<div class="warn">⚠️ ${list.map(esc).join("<br>⚠️ ")}</div>` : "";
+const stats = obj => `<div class="stats">${Object.entries(obj)
+  .filter(([, v]) => ["string", "number", "boolean"].includes(typeof v))
+  .map(([k, v]) => `<div class="stat"><b>${esc(v)}</b><span>${
+    esc(k.replaceAll("_", " "))}</span></div>`).join("")}</div>`;
+const table = (rows, heads) => rows.length
+  ? `<table><tr>${heads.map(h => `<th>${esc(h)}</th>`).join("")}</tr>${
+      rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table>`
+  : "<p class=\"muted\">No results.</p>";
+const kv = obj => table(Object.entries(obj)
+  .filter(([, v]) => v !== "" && v !== null && v !== undefined &&
+    !(Array.isArray(v) && !v.length) &&
+    !(typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length))
+  .map(([k, v]) => [esc(k.replaceAll("_", " ")),
+    esc(Array.isArray(v) ? v.join(", ")
+      : typeof v === "object" ? JSON.stringify(v) : v)]), ["Item", "Value"]);
+const checksHtml = r => {
+  const cls = r.score >= 75 ? "" : r.score >= 50 ? "mid" : "bad";
+  const rows = r.checks.map(c => [esc(c.check),
+    c.passed ? '<span class="pass">✓ Pass</span>' : '<span class="fail">✗ Fix</span>',
+    esc(c.detail)]);
+  return `<div class="scorebox"><div class="score ${cls}">${r.score}<small>/100</small></div>
+    <div><b>Grade ${esc(r.grade || "")}</b><br><span class="muted">
+    ${r.passed} of ${r.total_checks} checks passed</span></div></div>`
+    + table(rows, ["Check", "Result", "Detail"])
+    + (r.recommendations && r.recommendations.length
+      ? `<h3>How to improve</h3><ul>${r.recommendations.map(x =>
+          `<li>${esc(x)}</li>`).join("")}</ul>` : "");
+};
+const jsonResult = (r, html) => ({html, text: JSON.stringify(r, null, 2), raw: r});
+const codeResult = (code, warnings, download) => ({
+  html: warningsHtml(warnings) + pre(code), text: code,
+  raw: {code, warnings: warnings || []}, download});
+
+/* Field helpers */
+const T = (k, label, ph = "", extra = {}) => ({k, label, type: "text", ph, ...extra});
+const TA = (k, label, ph = "", extra = {}) => ({k, label, type: "textarea", ph, ...extra});
+const SEL = (k, label, options, extra = {}) => ({k, label, type: "select", options, ...extra});
+const CHK = (k, label) => ({k, label, type: "checkbox"});
+const URLF = (k, label, ph = "https://example.com") => ({k, label, type: "url", ph});
+
+/* Browser-side generator helpers (mirrored by the backend API). */
+function normUrl(value) {
+  let url = String(value || "").trim();
+  if (!url) throw new Error("Enter a URL.");
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+  let parsed;
+  try { parsed = new URL(url); } catch (e) {
+    throw new Error("Enter a valid URL, e.g. https://example.com/page");
+  }
+  if (!parsed.hostname) throw new Error("Enter a valid URL with a domain.");
+  return parsed;
+}
+const lengthWarnings = (title, description) => {
+  const w = [];
+  if (title && (title.length < 30 || title.length > 60))
+    w.push(`Title is ${title.length} chars — aim for 30–60.`);
+  if (description && (description.length < 120 || description.length > 160))
+    w.push(`Description is ${description.length} chars — aim for 120–160.`);
+  return w;
+};
+function makeSlug(title, separator = "-", maxLength = 0, dropStop = false) {
+  const stop = new Set("the a an and or of to in is are for on with as by at from".split(" "));
+  let parts = String(title || "").toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").match(/[a-z0-9]+/g) || [];
+  if (dropStop) parts = parts.filter(p => !stop.has(p));
+  let slug = parts.join(separator);
+  const max = parseInt(maxLength, 10) || 0;
+  if (max > 0 && slug.length > max)
+    slug = slug.slice(0, max).split(separator).slice(0, -1).join(separator) || slug.slice(0, max);
+  if (!slug) throw new Error("Enter a title with letters or numbers.");
+  return slug;
+}
+
+const SAMPLE_TEXT = "Search engine optimisation helps your website appear " +
+  "higher in Google results. Good SEO combines useful content, the right " +
+  "keywords, fast pages and quality backlinks. When people search for " +
+  "your products or services, strong SEO brings free, targeted traffic " +
+  "to your website every day. Start with keyword research, write helpful " +
+  "content for real people, and optimise your titles and meta descriptions.";
+
+const TOOLS = [
+{id: "website-audit", icon: "🩺", name: "Website SEO Audit", cat: "Analysis",
+ desc: "Full audit of any live page: score, 21 checks and fix recommendations.",
+ fields: [URLF("url", "Website URL")],
+ sample: {url: "https://example.com"},
+ run: async v => { const r = await api("/api/website-audit", v);
+   return jsonResult(r, `<p><b>${esc(r.url)}</b></p>` + checksHtml(r)
+     + "<h3>Summary</h3>" + kv(r.summary)); }},
+
+{id: "word-counter", icon: "🔢", name: "Word Counter", cat: "Content",
+ desc: "Count words, characters, sentences, paragraphs and reading time.",
+ fields: [TA("text", "Your text", "Paste your content here…")],
+ sample: {text: SAMPLE_TEXT},
+ run: async v => { const r = await api("/api/word-counter", v);
+   return jsonResult(r, stats(r)); }},
+
+{id: "keyword-density", icon: "🎯", name: "Keyword Density Checker", cat: "Keywords",
+ desc: "See how often a keyword appears and whether the density is healthy.",
+ fields: [T("keyword", "Keyword", "e.g. seo tools"), TA("text", "Your text")],
+ sample: {keyword: "seo", text: SAMPLE_TEXT},
+ run: async v => { const r = await api("/api/keyword-density", v);
+   return jsonResult(r, stats(r) + `<p>${esc(r.advice)}</p>`); }},
+
+{id: "readability", icon: "📖", name: "Readability Checker", cat: "Content",
+ desc: "Flesch, Gunning Fog, SMOG, Coleman-Liau and grade level scores.",
+ fields: [TA("text", "Your text")],
+ sample: {text: SAMPLE_TEXT},
+ run: async v => { const r = await api("/api/readability", v);
+   return jsonResult(r, stats(r)); }},
+
+{id: "keyword-extractor", icon: "🗝️", name: "Keyword Extractor", cat: "Keywords",
+ desc: "Extract the most frequent keywords and 2–3 word phrases from text.",
+ fields: [TA("text", "Your text"),
+   SEL("limit", "How many keywords?", ["10", "20", "50"])],
+ sample: {text: SAMPLE_TEXT, limit: "20"},
+ run: async v => { const r = await api("/api/keyword-extractor",
+     {text: v.text, limit: parseInt(v.limit, 10)});
+   const rows = list => list.map(x => [esc(x.keyword), x.count, x.density_percent + "%"]);
+   return jsonResult(r, `<p class="muted">${r.total_words} words analysed</p>`
+     + "<h3>Top keywords</h3>" + table(rows(r.single_keywords), ["Keyword", "Count", "Density"])
+     + "<h3>Two-word phrases</h3>" + table(rows(r.two_word_phrases), ["Phrase", "Count", "Density"])
+     + "<h3>Three-word phrases</h3>" + table(rows(r.three_word_phrases), ["Phrase", "Count", "Density"])); }},
+
+{id: "onpage", icon: "🧭", name: "On-Page SEO Analyzer", cat: "Analysis",
+ desc: "Score your title, description, H1, content and keyword use.",
+ fields: [T("title", "Page title", "", {count: true}),
+   TA("description", "Meta description", "", {count: true}),
+   T("h1", "H1 heading"), T("keyword", "Target keyword"),
+   T("url", "Page URL / slug", "https://example.com/seo-tips"),
+   TA("content", "Page content")],
+ sample: {title: "SEO Tips for Beginners: Rank Higher on Google",
+   description: "Learn practical SEO tips for beginners: keyword research, " +
+     "on-page optimisation, meta tags and link building to rank higher.",
+   h1: "SEO Tips for Beginners", keyword: "seo tips",
+   url: "https://example.com/seo-tips", content: SAMPLE_TEXT},
+ run: async v => { const r = await api("/api/onpage-analyzer", v);
+   return jsonResult(r, checksHtml(r)); }},
+
+{id: "meta-generator", icon: "🏷️", name: "Meta Tags Generator", cat: "Meta & Schema",
+ desc: "Generate title, description, keywords, robots and canonical tags.",
+ fields: [T("title", "Page title", "", {count: true}),
+   TA("description", "Meta description", "", {count: true}),
+   T("keywords", "Keywords (comma separated)"), T("author", "Author"),
+   SEL("robots", "Robots", ["index, follow", "noindex, follow",
+     "index, nofollow", "noindex, nofollow"]),
+   URLF("url", "Canonical URL (optional)", "https://example.com/page")],
+ sample: {title: "Best SEO Tools for Small Businesses in 2026",
+   description: "Discover the best free SEO tools for keyword research, " +
+     "site audits, meta tags and sitemaps to grow your traffic fast.",
+   keywords: "seo tools, keyword research, site audit", author: "",
+   robots: "index, follow", url: "https://example.com/seo-tools"},
+ run: v => {
+   if (!v.title && !v.description)
+     throw new Error("Enter at least a title or a description.");
+   const lines = [];
+   if (v.title) lines.push(`<title>${esc(v.title)}</title>`);
+   if (v.description) lines.push(`<meta name="description" content="${esc(v.description)}">`);
+   if (v.keywords) lines.push(`<meta name="keywords" content="${esc(v.keywords)}">`);
+   if (v.author) lines.push(`<meta name="author" content="${esc(v.author)}">`);
+   lines.push(`<meta name="robots" content="${esc(v.robots)}">`);
+   lines.push('<meta name="viewport" content="width=device-width, initial-scale=1.0">');
+   if (v.url) lines.push(`<link rel="canonical" href="${esc(normUrl(v.url).href)}">`);
+   return codeResult(lines.join("\n"), lengthWarnings(v.title, v.description)); }},
+
+{id: "og-generator", icon: "📣", name: "Open Graph Generator", cat: "Meta & Schema",
+ desc: "Generate Open Graph and Twitter Card tags for social sharing.",
+ fields: [T("title", "Title", "", {count: true}),
+   TA("description", "Description", "", {count: true}),
+   URLF("url", "Page URL"), URLF("image", "Image URL (1200×630 recommended)"),
+   T("site", "Site name"),
+   SEL("type", "Page type", ["website", "article", "product", "profile"]),
+   T("twitter", "Twitter/X handle (optional)", "@yourhandle")],
+ sample: {title: "Best SEO Tools for Small Businesses",
+   description: "The free SEO tools every small business needs to rank higher.",
+   url: "https://example.com/seo-tools",
+   image: "https://example.com/images/seo-tools.jpg",
+   site: "Example", type: "article", twitter: "@example"},
+ run: v => {
+   if (!v.title) throw new Error("Enter a title for the social tags.");
+   const lines = [`<meta property="og:type" content="${esc(v.type)}">`,
+     `<meta property="og:title" content="${esc(v.title)}">`];
+   if (v.description) lines.push(`<meta property="og:description" content="${esc(v.description)}">`);
+   if (v.url) lines.push(`<meta property="og:url" content="${esc(normUrl(v.url).href)}">`);
+   if (v.image) lines.push(`<meta property="og:image" content="${esc(normUrl(v.image).href)}">`);
+   if (v.site) lines.push(`<meta property="og:site_name" content="${esc(v.site)}">`);
+   lines.push(`<meta name="twitter:card" content="${v.image ? "summary_large_image" : "summary"}">`);
+   if (v.twitter) lines.push(`<meta name="twitter:site" content="${esc(
+     v.twitter.startsWith("@") ? v.twitter : "@" + v.twitter)}">`);
+   lines.push(`<meta name="twitter:title" content="${esc(v.title)}">`);
+   if (v.description) lines.push(`<meta name="twitter:description" content="${esc(v.description)}">`);
+   if (v.image) lines.push(`<meta name="twitter:image" content="${esc(normUrl(v.image).href)}">`);
+   return codeResult(lines.join("\n"), lengthWarnings(v.title, v.description)); }},
+
+{id: "schema", icon: "🧩", name: "Schema Markup Generator", cat: "Meta & Schema",
+ desc: "JSON-LD structured data: Article, FAQ, Product, Local Business and more.",
+ fields: [SEL("type", "Schema type",
+     ["Article", "FAQPage", "Product", "LocalBusiness", "Organization",
+      "WebSite", "BreadcrumbList"]),
+   T("name", "Name / headline", "", {showIf: {k: "type",
+     values: ["Article", "Product", "LocalBusiness", "Organization", "WebSite"]}}),
+   TA("description", "Description", "", {showIf: {k: "type",
+     values: ["Article", "Product", "LocalBusiness", "Organization", "WebSite"]}}),
+   URLF("url", "URL", "https://example.com/page"),
+   T("author", "Author", "", {showIf: {k: "type", values: ["Article"]}}),
+   T("date", "Date published (YYYY-MM-DD)", "2026-12-15",
+     {showIf: {k: "type", values: ["Article"]}}),
+   T("price", "Price", "49.99", {showIf: {k: "type", values: ["Product"]}}),
+   T("currency", "Currency", "USD", {showIf: {k: "type", values: ["Product"]}}),
+   T("brand", "Brand", "", {showIf: {k: "type", values: ["Product"]}}),
+   SEL("availability", "Availability", ["InStock", "OutOfStock", "PreOrder"],
+     {showIf: {k: "type", values: ["Product"]}}),
+   T("phone", "Phone", "+1 555 010 2030",
+     {showIf: {k: "type", values: ["LocalBusiness"]}}),
+   T("address", "Street address", "",
+     {showIf: {k: "type", values: ["LocalBusiness"]}}),
+   T("priceRange", "Price range", "$$",
+     {showIf: {k: "type", values: ["LocalBusiness"]}}),
+   URLF("logo", "Logo URL", "https://example.com/logo.png"),
+   TA("faq", "FAQ lines — Question? | Answer (one per line)",
+     "What is SEO? | Search engine optimisation…",
+     {showIf: {k: "type", values: ["FAQPage"]}}),
+   TA("breadcrumbs", "Breadcrumb lines — Name | URL (one per line)",
+     "Home | https://example.com/\nBlog | https://example.com/blog",
+     {showIf: {k: "type", values: ["BreadcrumbList"]}})],
+ sample: {type: "FAQPage", url: "https://example.com/faq",
+   faq: "What is SEO? | SEO is search engine optimisation: improving a " +
+     "website so it ranks higher in search results.\n" +
+     "How long does SEO take? | Most sites see meaningful results in 3–6 months."},
+ run: v => {
+   const o = {"@context": "https://schema.org", "@type": v.type};
+   if (v.type === "FAQPage") {
+     o.mainEntity = v.faq.split("\n").filter(l => l.includes("|")).map(l => {
+       const [q, a] = l.split("|").map(s => s.trim());
+       return {"@type": "Question", name: q,
+         acceptedAnswer: {"@type": "Answer", text: a}}; });
+     if (!o.mainEntity.length)
+       throw new Error("Add FAQ lines like:  Question? | Answer");
+   } else if (v.type === "BreadcrumbList") {
+     o.itemListElement = v.breadcrumbs.split("\n")
+       .filter(l => l.includes("|")).map((l, i) => {
+         const [name, link] = l.split("|").map(s => s.trim());
+         return {"@type": "ListItem", position: i + 1, name,
+           item: normUrl(link).href}; });
+     if (!o.itemListElement.length)
+       throw new Error("Add breadcrumb lines like:  Home | https://example.com/");
+   } else {
+     if (!v.name) throw new Error("Enter a name / headline.");
+     o.name = v.name;
+     if (v.description) o.description = v.description;
+     if (v.url) o.url = normUrl(v.url).href;
+     if (v.type === "Article") {
+       o.headline = v.name;
+       if (v.author) o.author = {"@type": "Person", name: v.author};
+       if (v.date) o.datePublished = v.date;
+     }
+     if (v.type === "Product") {
+       if (v.brand) o.brand = {"@type": "Brand", name: v.brand};
+       if (v.price) o.offers = {"@type": "Offer", price: v.price,
+         priceCurrency: (v.currency || "USD").toUpperCase(),
+         availability: "https://schema.org/" + v.availability};
+     }
+     if (v.type === "LocalBusiness") {
+       if (v.phone) o.telephone = v.phone;
+       if (v.address) o.address = {"@type": "PostalAddress", streetAddress: v.address};
+       if (v.priceRange) o.priceRange = v.priceRange;
+     }
+     if (v.type === "Organization" && v.logo) o.logo = normUrl(v.logo).href;
+   }
+   const code = '<script type="application/ld+json">\n' +
+     JSON.stringify(o, null, 2) + "\n</" + "script>";
+   return codeResult(code, []); }},
+
+{id: "serp", icon: "🔍", name: "SERP Snippet Preview", cat: "Analysis",
+ desc: "Preview how your page looks in Google search results (desktop/mobile).",
+ fields: [T("title", "Title tag", "", {count: true}),
+   URLF("url", "URL", "https://example.com/page"),
+   TA("description", "Meta description", "", {count: true}),
+   SEL("device", "Device", ["Desktop", "Mobile"])],
+ sample: {title: "Best SEO Tools for Small Businesses in 2026",
+   url: "https://example.com/seo-tools",
+   description: "Discover the best free SEO tools for keyword research, " +
+     "site audits, meta tags and sitemaps to grow your traffic fast.",
+   device: "Desktop"},
+ run: v => {
+   if (!v.title) throw new Error("Enter a title tag to preview.");
+   const maxTitle = v.device === "Mobile" ? 55 : 60;
+   const maxDesc = v.device === "Mobile" ? 120 : 160;
+   const clip = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
+   let displayUrl = v.url || "example.com";
+   try { const u = normUrl(v.url);
+     displayUrl = u.hostname + u.pathname.replace(/\/$/, ""); } catch (e) { /* keep raw */ }
+   const warn = (n, a, b) => n < a ? "too short" : n > b ? "too long — will be truncated" : "good length";
+   const html = `<div class="serp${v.device === "Mobile" ? " mobile" : ""}">
+     <div class="url">${esc(displayUrl)}</div>
+     <div class="t">${esc(clip(v.title, maxTitle))}</div>
+     <div class="d">${esc(clip(v.description, maxDesc))}</div></div>
+     <p>Title: ${v.title.length} chars (${warn(v.title.length, 30, maxTitle)}) ·
+     Description: ${v.description.length} chars (${warn(v.description.length, 120, maxDesc)})</p>`;
+   return {html, text: `${v.title}\n${v.url}\n${v.description}`,
+     raw: {title: v.title, url: v.url, description: v.description}}; }},
+
+{id: "robots", icon: "🤖", name: "Robots.txt Generator", cat: "Technical",
+ desc: "Create a robots.txt with allow/disallow rules, crawl-delay and sitemap.",
+ fields: [T("agent", "User-agent", "*"),
+   TA("allow", "Allow paths (one per line)", "/public/"),
+   TA("disallow", "Disallow paths (one per line)", "/admin/\n/cart/"),
+   T("delay", "Crawl-delay seconds (optional)", "10"),
+   URLF("sitemap", "Sitemap URL (optional)", "https://example.com/sitemap.xml")],
+ sample: {agent: "*", allow: "", disallow: "/admin/\n/cart/\n/checkout/",
+   delay: "", sitemap: "https://example.com/sitemap.xml"},
+ run: v => {
+   const paths = s => s.split("\n").map(x => x.trim()).filter(Boolean)
+     .map(x => x.startsWith("/") ? x : "/" + x);
+   const lines = [`User-agent: ${v.agent || "*"}`];
+   paths(v.allow).forEach(p => lines.push("Allow: " + p));
+   const dis = paths(v.disallow);
+   if (dis.length) dis.forEach(p => lines.push("Disallow: " + p));
+   else if (!paths(v.allow).length) lines.push("Disallow:");
+   if (v.delay) {
+     if (isNaN(parseFloat(v.delay))) throw new Error("Crawl-delay must be a number.");
+     lines.push("Crawl-delay: " + parseFloat(v.delay));
+   }
+   if (v.sitemap) lines.push("", "Sitemap: " + normUrl(v.sitemap).href);
+   const code = lines.join("\n") + "\n";
+   return codeResult(code, [], {name: "robots.txt", content: code, type: "text/plain"}); }},
+
+{id: "sitemap", icon: "🗺️", name: "XML Sitemap Generator", cat: "Technical",
+ desc: "Turn a list of URLs into a valid XML sitemap (validated + de-duplicated).",
+ fields: [TA("urls", "URLs (one per line)",
+     "https://example.com/\nhttps://example.com/about"),
+   SEL("freq", "Change frequency",
+     ["weekly", "daily", "monthly", "yearly", "always", "hourly", "never"]),
+   T("priority", "Priority (0.0 – 1.0)", "0.8")],
+ sample: {urls: "https://example.com/\nhttps://example.com/about\n" +
+     "https://example.com/services\nhttps://example.com/contact",
+   freq: "weekly", priority: "0.8"},
+ run: v => {
+   const prio = parseFloat(v.priority || "0.8");
+   if (isNaN(prio) || prio < 0 || prio > 1)
+     throw new Error("Priority must be between 0.0 and 1.0.");
+   const seen = new Set(), valid = [], invalid = [];
+   v.urls.split("\n").map(x => x.trim()).filter(Boolean).forEach(line => {
+     if (seen.has(line)) return;
+     seen.add(line);
+     try { valid.push(normUrl(line).href); } catch (e) { invalid.push(line); }
+   });
+   if (!valid.length) throw new Error("Add at least one valid URL, one per line.");
+   const today = new Date().toISOString().slice(0, 10);
+   const items = valid.map(u => "  <url>\n    <loc>" + esc(u) + "</loc>\n" +
+     `    <lastmod>${today}</lastmod>\n    <changefreq>${v.freq}</changefreq>\n` +
+     `    <priority>${prio.toFixed(1)}</priority>\n  </url>`).join("\n");
+   const code = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+     items + "\n</urlset>\n";
+   const warnings = invalid.length
+     ? [`Skipped invalid lines: ${invalid.slice(0, 5).join(", ")}`] : [];
+   return codeResult(code, warnings,
+     {name: "sitemap.xml", content: code, type: "application/xml"}); }},
+
+{id: "slug", icon: "🔗", name: "Slug Generator", cat: "Technical",
+ desc: "Convert any title into a clean, SEO-friendly URL slug.",
+ fields: [T("title", "Title", "10 Best SEO Tips for Beginners!"),
+   SEL("separator", "Separator", ["-", "_"]),
+   T("maxLength", "Max length (optional)", "60"),
+   CHK("dropStop", "Remove stop words (the, a, of…)")],
+ sample: {title: "10 Best SEO Tips for Beginners in 2026!", separator: "-",
+   maxLength: "", dropStop: false},
+ run: v => { const slug = makeSlug(v.title, v.separator, v.maxLength, v.dropStop);
+   return {html: pre(slug) + `<p class="muted">${slug.length} characters</p>`,
+     text: slug, raw: {slug}}; }},
+
+{id: "utm", icon: "📈", name: "UTM Link Builder", cat: "Technical",
+ desc: "Build campaign tracking URLs with UTM parameters for analytics.",
+ fields: [URLF("url", "Website URL", "https://example.com/landing"),
+   T("source", "Campaign source", "google"), T("medium", "Campaign medium", "cpc"),
+   T("campaign", "Campaign name", "summer_sale"),
+   T("term", "Campaign term (optional)"), T("content", "Campaign content (optional)"),
+   CHK("lowercase", "Force values to lowercase")],
+ sample: {url: "https://example.com/landing", source: "google", medium: "cpc",
+   campaign: "summer_sale", term: "seo tools", content: "banner_a", lowercase: true},
+ run: v => {
+   const u = normUrl(v.url);
+   const params = {utm_source: v.source, utm_medium: v.medium,
+     utm_campaign: v.campaign, utm_term: v.term, utm_content: v.content};
+   const warnings = ["utm_source", "utm_medium", "utm_campaign"]
+     .filter(k => !params[k]).map(k => `${k} is empty — analytics tools need it.`);
+   Object.entries(params).forEach(([k, val]) => {
+     if (val) u.searchParams.set(k, v.lowercase ? val.toLowerCase() : val); });
+   return codeResult(u.href, warnings); }},
+
+{id: "case", icon: "Aa", name: "Case Converter", cat: "Content",
+ desc: "UPPERCASE, Title Case, camelCase, snake_case, kebab-case and more.",
+ fields: [TA("text", "Your text"),
+   SEL("mode", "Convert to", ["Title Case", "UPPERCASE", "lowercase",
+     "Sentence case", "aLtErNaTiNg", "camelCase", "PascalCase",
+     "snake_case", "kebab-case", "CONSTANT_CASE"])],
+ sample: {text: "search engine optimisation tips", mode: "Title Case"},
+ run: v => {
+   let out = v.text;
+   const parts = () => (v.text.toLowerCase().match(/[a-z0-9]+/g) || []);
+   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+   switch (v.mode) {
+     case "UPPERCASE": out = out.toUpperCase(); break;
+     case "lowercase": out = out.toLowerCase(); break;
+     case "Title Case":
+       out = out.toLowerCase().replace(/[^\s]+/g, w => cap(w)); break;
+     case "Sentence case":
+       out = out.toLowerCase().replace(/(^\s*\w|[.!?]\s*\w)/g,
+         c => c.toUpperCase()); break;
+     case "aLtErNaTiNg":
+       out = [...out].map((c, i) => i % 2 ? c.toUpperCase() : c.toLowerCase()).join(""); break;
+     case "camelCase": { const p = parts();
+       out = p.length ? p[0] + p.slice(1).map(cap).join("") : ""; break; }
+     case "PascalCase": out = parts().map(cap).join(""); break;
+     case "snake_case": out = parts().join("_"); break;
+     case "kebab-case": out = parts().join("-"); break;
+     case "CONSTANT_CASE": out = parts().join("_").toUpperCase(); break;
+   }
+   return {html: pre(out), text: out, raw: {result: out, mode: v.mode}}; }},
+
+{id: "url-codec", icon: "🔐", name: "URL Encoder / Decoder", cat: "Technical",
+ desc: "Encode or decode URLs and query strings safely.",
+ fields: [TA("text", "Text or URL"),
+   SEL("mode", "Action", ["Encode", "Decode"]),
+   SEL("scope", "Encode scope", ["component", "full URL"])],
+ sample: {text: "https://example.com/search?q=seo tools&lang=en",
+   mode: "Encode", scope: "full URL"},
+ run: v => {
+   let out;
+   try {
+     out = v.mode === "Encode"
+       ? (v.scope === "component" ? encodeURIComponent(v.text) : encodeURI(v.text))
+       : decodeURIComponent(v.text);
+   } catch (e) { throw new Error("That text cannot be decoded — check for invalid % sequences."); }
+   return {html: pre(out), text: out, raw: {result: out}}; }},
+
+{id: "html-minifier", icon: "🗜️", name: "HTML Minifier", cat: "Technical",
+ desc: "Minify HTML safely — pre/script/style content is preserved.",
+ fields: [TA("html", "Your HTML code")],
+ sample: {html: "<!-- header -->\n<div class=\"hero\">\n  <h1>  Hello   World </h1>\n" +
+   "  <p>Welcome to my   website.</p>\n</div>"},
+ run: v => {
+   if (!v.html.trim()) throw new Error("Paste some HTML to minify.");
+   const kept = [];
+   let out = v.html.replace(/<(pre|textarea|script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,
+     m => { kept.push(m); return "\x00" + (kept.length - 1) + "\x00"; });
+   out = out.replace(/<!--(?!\[if)[\s\S]*?-->/g, "")
+     .replace(/>\s+</g, "><").replace(/\s{2,}/g, " ").trim();
+   kept.forEach((block, i) => { out = out.replace("\x00" + i + "\x00", block); });
+   const saved = Math.round((1 - out.length / v.html.length) * 100);
+   return {html: stats({original_chars: v.html.length,
+       minified_chars: out.length, saved_percent: saved + "%"})
+       + "<br>" + pre(out),
+     text: out, raw: {result: out, saved_percent: saved},
+     download: {name: "minified.html", content: out, type: "text/html"}}; }},
+
+{id: "image-compressor", icon: "🖼️", name: "Image Compressor", cat: "Content",
+ desc: "Compress and resize JPG/PNG/WebP in your browser. Nothing is uploaded.",
+ fields: [{k: "file", label: "Choose image", type: "file"},
+   SEL("format", "Output format", ["image/jpeg", "image/webp", "image/png"]),
+   {k: "quality", label: "Quality (JPEG/WebP)", type: "range",
+    min: 10, max: 100, value: 80},
+   T("maxWidth", "Max width in px (optional, keeps aspect ratio)", "1920")],
+ sample: null,
+ run: v => new Promise((resolve, reject) => {
+   const file = v.file;
+   if (!file) return reject(new Error("Choose an image first."));
+   if (!file.type.startsWith("image/"))
+     return reject(new Error("That file is not an image."));
+   const img = new Image();
+   const objectUrl = URL.createObjectURL(file);
+   img.onload = () => {
+     URL.revokeObjectURL(objectUrl);
+     const maxW = parseInt(v.maxWidth, 10) || 0;
+     const scale = maxW > 0 && img.naturalWidth > maxW
+       ? maxW / img.naturalWidth : 1;
+     const canvas = document.createElement("canvas");
+     canvas.width = Math.round(img.naturalWidth * scale);
+     canvas.height = Math.round(img.naturalHeight * scale);
+     const ctx = canvas.getContext("2d");
+     if (v.format === "image/jpeg") {  // JPEG has no transparency
+       ctx.fillStyle = "#ffffff";
+       ctx.fillRect(0, 0, canvas.width, canvas.height);
+     }
+     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+     canvas.toBlob(blob => {
+       if (!blob) return reject(new Error(
+         "Your browser could not encode that format. Try JPEG."));
+       const ext = v.format.split("/")[1].replace("jpeg", "jpg");
+       const base = file.name.replace(/\.[^.]+$/, "") || "image";
+       resolve({
+         html: stats({original_kb: Math.round(file.size / 1024),
+             compressed_kb: Math.round(blob.size / 1024),
+             saved_percent: Math.round((1 - blob.size / file.size) * 100) + "%",
+             dimensions: canvas.width + "×" + canvas.height})
+           + `<p><img class="preview-img" src="${URL.createObjectURL(blob)}"
+              alt="Compressed image preview"></p>`,
+         text: "", raw: {original_bytes: file.size,
+           compressed_bytes: blob.size, format: v.format},
+         download: {name: base + "-compressed." + ext, blob}});
+     }, v.format, (parseInt(v.quality, 10) || 80) / 100);
+   };
+   img.onerror = () => { URL.revokeObjectURL(objectUrl);
+     reject(new Error("Could not read that image.")); };
+   img.src = objectUrl;
+ })},
+
+{id: "meta-analyzer", icon: "🕵️", name: "Meta Tag Analyzer", cat: "Analysis",
+ desc: "Fetch any live URL and inspect title, meta, OG, headings, links, schema.",
+ fields: [URLF("url", "Website URL")],
+ sample: {url: "https://example.com"},
+ run: async v => { const r = await api("/api/meta-analyzer", v);
+   const sec = Object.entries(r.security_headers)
+     .map(([k, ok]) => `${ok ? "✓" : "✗"} ${k}`).join("<br>");
+   const rows = [["Final URL", esc(r.url)], ["HTTP status", r.status],
+     ["Response time", r.response_time_ms + " ms"],
+     ["Page size", r.page_size_kb + " KB"],
+     ["Title", esc(r.title) + ` (${r.title_length} chars)`],
+     ["Description", esc(r.description) + ` (${r.description_length} chars)`],
+     ["Canonical", esc(r.canonical || "—")],
+     ["Robots", esc(r.robots || "—")],
+     ["Language / charset", esc([r.lang, r.charset].filter(Boolean).join(" / ") || "—")],
+     ["Viewport", esc(r.viewport || "—")],
+     ["H1 headings", r.h1.map(esc).join("<br>") || "—"],
+     ["Heading counts", esc(Object.entries(r.heading_counts)
+        .map(([k, n]) => k.toUpperCase() + ":" + n).join("  "))],
+     ["Word count", r.word_count],
+     ["Images", `${r.images_total} (${r.images_missing_alt} missing alt)`],
+     ["Links", `${r.internal_links} internal · ${r.external_links} external`],
+     ["Schema types", esc(r.schema_types.join(", ") || "—")],
+     ["Open Graph", Object.entries(r.open_graph)
+        .map(([k, x]) => esc(k) + ": " + esc(x)).join("<br>") || "—"],
+     ["Twitter cards", Object.entries(r.twitter)
+        .map(([k, x]) => esc(k) + ": " + esc(x)).join("<br>") || "—"],
+     ["Security headers", sec]];
+   return jsonResult(r, warningsHtml(r.warnings)
+     + table(rows, ["Item", "Value"])); }},
+
+{id: "status-checker", icon: "🚦", name: "HTTP Status Checker", cat: "Technical",
+ desc: "Check a URL's status code, redirect chain, timing and headers.",
+ fields: [URLF("url", "Website URL")],
+ sample: {url: "https://example.com"},
+ run: async v => { const r = await api("/api/status-checker", v);
+   const rows = [...r.redirects.map(x => [esc(x.url), x.status]),
+     [esc(r.url), r.status + " (final)"]];
+   return jsonResult(r, table(rows, ["URL", "Status"]) + "<h3>Details</h3>" + kv({
+     response_time_ms: r.response_time_ms, https: r.https,
+     content_type: r.content_type, content_length: r.content_length,
+     content_encoding: r.content_encoding, server: r.server,
+     powered_by: r.powered_by, cache_control: r.cache_control,
+     last_modified: r.last_modified,
+     security_headers: Object.entries(r.security_headers)
+       .filter(([, ok]) => ok).map(([k]) => k).join(", ") || "none"})); }},
+
+{id: "broken-links", icon: "⛓️‍💥", name: "Broken Link Checker", cat: "Analysis",
+ desc: "Scan a page's links and find broken (4xx/5xx) destinations.",
+ fields: [URLF("url", "Page URL"),
+   SEL("limit", "Max links to check", ["25", "50", "100"])],
+ sample: {url: "https://example.com", limit: "25"},
+ run: async v => { const r = await api("/api/broken-link-checker",
+     {url: v.url, limit: parseInt(v.limit, 10)});
+   const rows = r.links.map(l => [esc(l.url),
+     l.status || "error",
+     l.ok ? '<span class="pass">✓ OK</span>' : '<span class="fail">✗ Broken</span>',
+     esc(l.error || (l.final_url !== l.url ? "→ " + l.final_url : ""))]);
+   return jsonResult(r, stats({links_found: r.total_found,
+       checked: r.checked, ok: r.ok_count, broken: r.broken_count})
+     + (r.note ? `<p class="muted">${esc(r.note)}</p>` : "")
+     + "<br>" + table(rows, ["URL", "Status", "Result", "Note"])); }},
+
+{id: "ssl-checker", icon: "🔒", name: "SSL Certificate Checker", cat: "Technical",
+ desc: "Check a site's HTTPS certificate: issuer, expiry and validity.",
+ fields: [T("domain", "Domain", "example.com")],
+ sample: {domain: "example.com"},
+ run: async v => { const r = await api("/api/ssl-checker", v);
+   const warn = r.expired ? ["Certificate has EXPIRED — renew it now."]
+     : r.expiring_soon ? [`Certificate expires in ${r.days_remaining} days — renew soon.`]
+     : !r.hostname_matches ? ["Certificate does not match this hostname."] : [];
+   return jsonResult(r, warningsHtml(warn) + kv(r)); }},
+
+{id: "whois", icon: "📇", name: "WHOIS Lookup", cat: "Technical",
+ desc: "Domain registration details: registrar, dates, status, nameservers.",
+ fields: [T("domain", "Domain", "example.com")],
+ sample: {domain: "example.com"},
+ run: async v => { const r = await api("/api/whois-lookup", v);
+   const {raw, ...fields} = r;
+   return jsonResult(r, kv(fields)
+     + "<h3>Raw WHOIS record</h3>" + pre(raw)); }},
+
+{id: "ip-lookup", icon: "📍", name: "IP Address Lookup", cat: "Technical",
+ desc: "Resolve a domain to its IPs, or reverse-lookup an IP address.",
+ fields: [T("query", "Domain or IP address", "example.com or 8.8.8.8")],
+ sample: {query: "example.com"},
+ run: async v => { const r = await api("/api/ip-lookup", v);
+   const html = r.type === "ip" ? kv(r)
+     : `<p><b>${esc(r.query)}</b> → ${esc(r.canonical_name)}</p>` + table(
+         r.addresses.map(a => [esc(a.ip), "IPv" + a.version,
+           a.is_public ? "Public" : "Private"]),
+         ["IP address", "Version", "Type"]);
+   return jsonResult(r, html); }},
+
+{id: "dns", icon: "🌐", name: "DNS Lookup", cat: "Technical",
+ desc: "All DNS records: A, AAAA, MX, TXT, NS, CNAME, SOA, SRV and CAA.",
+ fields: [T("domain", "Domain", "example.com"),
+   SEL("record_type", "Record type",
+     ["ALL", "A", "AAAA", "MX", "TXT", "NS", "CNAME", "SOA", "SRV", "CAA"])],
+ sample: {domain: "example.com", record_type: "ALL"},
+ run: async v => { const r = await api("/api/dns-lookup", v);
+   const rows = r.records.map(x => [esc(x.type), esc(x.name),
+     esc(x.value), x.ttl + "s"]);
+   return jsonResult(r, `<p><b>${esc(r.domain)}</b> — ${r.record_count} records</p>`
+     + table(rows, ["Type", "Name", "Value", "TTL"])
+     + `<p class="muted">${esc(r.note)}</p>`); }},
+
+{id: "robots-tester", icon: "🧪", name: "Robots.txt & Sitemap Tester",
+ cat: "Technical",
+ desc: "Fetch a site's robots.txt and sitemap.xml, test if a path is crawlable.",
+ fields: [URLF("url", "Website URL"),
+   T("user_agent", "User-agent to test", "*"),
+   T("test_path", "Path to test", "/admin/")],
+ sample: {url: "https://example.com", user_agent: "Googlebot",
+   test_path: "/"},
+ run: async v => { const r = await api("/api/robots-sitemap-test", v);
+   const t = r.robots.test;
+   let html = "<h3>robots.txt</h3>" + kv({
+     url: r.robots.url, exists: r.robots.exists, status: r.robots.status,
+     sitemaps_declared: r.robots.sitemaps_declared});
+   html += `<p>Test: <b>${esc(t.user_agent)}</b> crawling <b>${esc(t.path)}</b> → `
+     + (t.allowed ? '<span class="pass">✓ Allowed</span>'
+                  : '<span class="fail">✗ Blocked</span>')
+     + (t.matched_rule ? ` <span class="muted">(${esc(t.matched_rule)})</span>` : "")
+     + "</p>";
+   if (r.robots.content) html += pre(r.robots.content);
+   html += "<h3>sitemap.xml</h3>" + kv({
+     url: r.sitemap.url, exists: r.sitemap.exists, status: r.sitemap.status,
+     type: r.sitemap.type, valid_xml: r.sitemap.valid_xml,
+     url_count: r.sitemap.url_count, with_lastmod: r.sitemap.with_lastmod,
+     child_sitemaps: r.sitemap.child_sitemaps, error: r.sitemap.error});
+   if (r.sitemap.sample_urls && r.sitemap.sample_urls.length)
+     html += "<h4>Sample URLs</h4>" + pre(r.sitemap.sample_urls.join("\n"));
+   return jsonResult(r, html); }},
+];
+
+/* Export for the Node test-suite; harmless in the browser. */
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {TOOLS, makeSlug, normUrl};
+}
+
+/* ------------------------------------------------------------------ UI */
+if (typeof document !== "undefined") {
+const $ = s => document.querySelector(s);
+let activeCat = "All", current = null, lastResult = null;
+const store = {
+  get(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+    catch (e) { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  }
+};
+let favorites = store.get("seo_favs", []);
+let recent = store.get("seo_recent", []);
+
+function toast(message) {
+  const el = $("#toast");
+  el.textContent = message;
+  el.classList.add("show");
+  setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+function applyTheme() {
+  const dark = store.get("seo_theme", "") === "dark" ||
+    (!store.get("seo_theme", "") &&
+     window.matchMedia("(prefers-color-scheme: dark)").matches);
+  document.body.classList.toggle("dark", dark);
+  $("#themeBtn").textContent = dark ? "☀️" : "🌙";
+}
+$("#themeBtn").addEventListener("click", () => {
+  const dark = !document.body.classList.contains("dark");
+  store.set("seo_theme", dark ? "dark" : "light");
+  applyTheme();
+});
+
+const categories = ["All", "★ Favorites",
+  ...new Set(TOOLS.map(t => t.cat))];
+function renderNav() {
+  $("#catNav").innerHTML = categories.map(c =>
+    `<button type="button" class="${c === activeCat ? "active" : ""}"
+       data-cat="${esc(c)}">${esc(c)}</button>`).join("");
+  $("#catNav").querySelectorAll("button").forEach(btn =>
+    btn.addEventListener("click", () => {
+      activeCat = btn.dataset.cat;
+      if (location.hash !== "#/" && location.hash !== "") location.hash = "#/";
+      showHome();
+    }));
+}
+
+function renderGrid() {
+  const q = ($("#search").value || "").toLowerCase();
+  const list = TOOLS.filter(t =>
+    (activeCat === "All" || t.cat === activeCat ||
+     (activeCat === "★ Favorites" && favorites.includes(t.id))) &&
+    (t.name + " " + t.desc + " " + t.cat).toLowerCase().includes(q));
+  $("#grid").innerHTML = list.length ? list.map(t =>
+    `<a class="card" href="#/tool/${t.id}">
+       <button type="button" class="star ${favorites.includes(t.id) ? "on" : ""}"
+         data-fav="${t.id}" aria-label="Favourite ${esc(t.name)}">★</button>
+       <div class="icon">${t.icon}</div><h3>${esc(t.name)}</h3>
+       <p>${esc(t.desc)}</p><span class="tag">${esc(t.cat)}</span></a>`).join("")
+    : "<p>No tools match. Try another search" +
+      (activeCat === "★ Favorites" ? " — tap ★ on a tool to favourite it." : ".") + "</p>";
+  $("#grid").querySelectorAll("[data-fav]").forEach(btn =>
+    btn.addEventListener("click", event => {
+      event.preventDefault(); event.stopPropagation();
+      const id = btn.dataset.fav;
+      favorites = favorites.includes(id)
+        ? favorites.filter(f => f !== id) : [...favorites, id];
+      store.set("seo_favs", favorites);
+      renderGrid();
+    }));
+  $("#favHint").textContent = favorites.length
+    ? `★ ${favorites.length} favourite${favorites.length > 1 ? "s" : ""} saved on this device`
+    : "Tip: tap ★ on any tool to save it under Favorites.";
+}
+
+function renderRecent() {
+  const items = recent.map(id => TOOLS.find(t => t.id === id)).filter(Boolean);
+  $("#recentWrap").hidden = !items.length;
+  $("#recent").innerHTML = items.map(t =>
+    `<a href="#/tool/${t.id}">${t.icon} ${esc(t.name)}</a>`).join("");
+}
+
+function showHome() {
+  current = null;
+  $("#toolView").hidden = true;
+  $("#home").hidden = false;
+  document.title = "SEO Tools — 26 Free SEO Tools";
+  renderNav(); renderGrid(); renderRecent();
+  window.scrollTo(0, 0);
+}
+
+function fieldHtml(f, value) {
+  const id = "f_" + f.k;
+  const count = f.count
+    ? `<span class="count" id="c_${f.k}"></span>` : "";
+  if (f.type === "checkbox")
+    return `<label class="checkline"><input type="checkbox" id="${id}"
+      ${value ? "checked" : ""}> ${esc(f.label)}</label>`;
+  if (f.type === "textarea")
+    return `<label for="${id}">${esc(f.label)}${count}</label>
+      <textarea id="${id}" placeholder="${esc(f.ph || "")}">${esc(value || "")}</textarea>`;
+  if (f.type === "select")
+    return `<label for="${id}">${esc(f.label)}</label><select id="${id}">${
+      f.options.map(o => `<option ${o === value ? "selected" : ""}>${esc(o)}</option>`)
+        .join("")}</select>`;
+  if (f.type === "file")
+    return `<label for="${id}">${esc(f.label)}</label>
+      <input type="file" id="${id}" accept="image/*">`;
+  if (f.type === "range")
+    return `<label for="${id}">${esc(f.label)}${count}</label>
+      <input type="range" id="${id}" min="${f.min}" max="${f.max}"
+        value="${value ?? f.value}">`;
+  return `<label for="${id}">${esc(f.label)}${count}</label>
+    <input type="${f.type}" id="${id}" placeholder="${esc(f.ph || "")}"
+      value="${esc(value || "")}">`;
+}
+
+function collectValues() {
+  const values = {};
+  current.fields.forEach(f => {
+    const el = document.getElementById("f_" + f.k);
+    if (!el) { values[f.k] = ""; return; }
+    values[f.k] = f.type === "file" ? (el.files[0] || null)
+      : f.type === "checkbox" ? el.checked : el.value.trim();
+  });
+  return values;
+}
+
+function renderFields(values = {}) {
+  const visible = current.fields.filter(f => !f.showIf ||
+    f.showIf.values.includes(values[f.showIf.k] ??
+      (current.fields.find(x => x.k === f.showIf.k) || {}).options?.[0]));
+  $("#fields").innerHTML = visible.map(f => fieldHtml(f, values[f.k])).join("");
+  visible.forEach(f => {
+    const el = document.getElementById("f_" + f.k);
+    if (!el) return;
+    const updateCount = () => {
+      const counter = document.getElementById("c_" + f.k);
+      if (counter) counter.textContent = f.type === "range"
+        ? el.value + "%" : el.value.length + " chars";
+    };
+    updateCount();
+    el.addEventListener("input", updateCount);
+    if (current.fields.some(x => x.showIf && x.showIf.k === f.k))
+      el.addEventListener("change", () => renderFields(collectValues()));
+    el.addEventListener("keydown", event => {
+      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) runCurrent();
+    });
+  });
+}
+
+function openTool(id) {
+  current = TOOLS.find(t => t.id === id);
+  if (!current) { showHome(); return; }
+  lastResult = null;
+  recent = [id, ...recent.filter(r => r !== id)].slice(0, 6);
+  store.set("seo_recent", recent);
+  $("#home").hidden = true;
+  $("#toolView").hidden = false;
+  $("#toolTitle").textContent = current.icon + " " + current.name;
+  $("#toolDesc").textContent = current.desc;
+  document.title = current.name + " — SEO Tools";
+  $("#result").innerHTML = "";
+  $("#copyBtn").hidden = $("#downloadBtn").hidden = $("#exportBtn").hidden = true;
+  $("#sampleBtn").hidden = !current.sample;
+  renderFields({});
+  window.scrollTo(0, 0);
+}
+
+async function runCurrent() {
+  if (!current) return;
+  const button = $("#runBtn");
+  button.disabled = true;
+  button.textContent = "Running…";
+  $("#result").innerHTML =
+    '<p><span class="spinner"></span>Running — live checks can take a few seconds…</p>';
+  try {
+    lastResult = await current.run(collectValues());
+    $("#result").innerHTML = lastResult.html;
+    $("#copyBtn").hidden = !lastResult.text;
+    $("#downloadBtn").hidden = !lastResult.download;
+    $("#exportBtn").hidden = !lastResult.raw;
+  } catch (error) {
+    lastResult = null;
+    $("#result").innerHTML = `<div class="err">⚠️ ${esc(error.message)}</div>`;
+    $("#copyBtn").hidden = $("#downloadBtn").hidden = $("#exportBtn").hidden = true;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Run tool";
+  }
+}
+
+function downloadFile(name, blob) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$("#runBtn").addEventListener("click", runCurrent);
+$("#search").addEventListener("input", renderGrid);
+$("#sampleBtn").addEventListener("click", () => {
+  if (current && current.sample) { renderFields({...current.sample}); toast("Example loaded"); }
+});
+$("#clearBtn").addEventListener("click", () => {
+  renderFields({});
+  $("#result").innerHTML = "";
+  lastResult = null;
+  $("#copyBtn").hidden = $("#downloadBtn").hidden = $("#exportBtn").hidden = true;
+});
+$("#copyBtn").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(lastResult.text);
+    toast("Copied ✓");
+  } catch (e) { toast("Copy failed — select the text manually"); }
+});
+$("#downloadBtn").addEventListener("click", () => {
+  const d = lastResult.download;
+  downloadFile(d.name, d.blob || new Blob([d.content],
+    {type: d.type || "text/plain"}));
+});
+$("#exportBtn").addEventListener("click", () => {
+  downloadFile(current.id + "-result.json", new Blob(
+    [JSON.stringify(lastResult.raw, null, 2)], {type: "application/json"}));
+});
+
+function route() {
+  const match = location.hash.match(/^#\/tool\/([\w-]+)/);
+  if (match) openTool(match[1]); else showHome();
+}
+window.addEventListener("hashchange", route);
+applyTheme();
+route();
+
+if ("serviceWorker" in navigator &&
+    (location.protocol === "https:" || location.hostname === "localhost" ||
+     location.hostname === "127.0.0.1")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+}

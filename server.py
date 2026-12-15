@@ -1,0 +1,293 @@
+#!/usr/bin/env python3
+"""SEO Tools Software — backend server (Python standard library only).
+
+Run:   python3 server.py            then open http://localhost:8000
+Env:   HOST=0.0.0.0 PORT=8080 python3 server.py
+       RATE_LIMIT_PER_MIN=120  CORS_ORIGIN=*  ACCESS_LOG=1  TRUST_PROXY=1
+
+On Render / Railway the platform sets PORT and puts a proxy in front of
+this server. HOST then defaults to 0.0.0.0 and TRUST_PROXY defaults on,
+so rate limiting uses each visitor's real IP (X-Forwarded-For) instead
+of the proxy's single IP.
+"""
+import gzip
+import ipaddress
+import json
+import mimetypes
+import os
+import signal
+import sys
+import threading
+import time
+from collections import defaultdict, deque
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(ROOT, "backend"))
+import tools  # noqa: E402
+
+FRONTEND = os.path.join(ROOT, "frontend")
+MAX_BODY = 2_000_000
+RATE_LIMIT = int(os.environ.get("RATE_LIMIT_PER_MIN", "120"))
+CORS_ORIGIN = os.environ.get("CORS_ORIGIN", "*")
+ACCESS_LOG = os.environ.get("ACCESS_LOG", "1") != "0"
+_ON_PLATFORM = any(k in os.environ for k in (
+    "RENDER", "RENDER_SERVICE_ID", "RAILWAY_ENVIRONMENT",
+    "RAILWAY_PROJECT_ID", "RAILWAY_SERVICE_ID"))
+TRUST_PROXY = os.environ.get(
+    "TRUST_PROXY", "1" if _ON_PLATFORM else "0") == "1"
+
+
+def client_ip(peer_ip, forwarded_for, trust_proxy=None):
+    """Real visitor IP: first X-Forwarded-For entry when behind a
+    trusted platform proxy, otherwise the direct peer. Invalid or
+    spoofed-looking values fall back to the peer IP."""
+    if trust_proxy is None:
+        trust_proxy = TRUST_PROXY
+    if trust_proxy and forwarded_for:
+        candidate = forwarded_for.split(",")[0].strip()
+        try:
+            return str(ipaddress.ip_address(candidate))
+        except ValueError:
+            pass
+    return peer_ip
+
+
+def _api(func, *keys):
+    return lambda data: func(*[data.get(k, "") for k in keys])
+
+
+API = {
+    "/api/word-counter": _api(tools.word_stats, "text"),
+    "/api/keyword-density": _api(tools.keyword_density, "text", "keyword"),
+    "/api/readability": _api(tools.readability, "text"),
+    "/api/keyword-extractor": lambda d: tools.keyword_extract(
+        d.get("text", ""), d.get("limit", 20)),
+    "/api/onpage-analyzer": _api(tools.onpage_analyze, "title", "description",
+                                 "content", "keyword", "h1", "url"),
+    "/api/meta-generator": lambda d: tools.meta_generate(**{
+        k: d.get(k, "") for k in
+        ("title", "description", "keywords", "author", "url", "robots")}),
+    "/api/og-generator": lambda d: tools.og_generate(**{
+        k: d.get(k, "") for k in
+        ("title", "description", "url", "image", "site_name", "page_type",
+         "twitter_handle")}),
+    "/api/schema-generator": lambda d: tools.schema_generate(**{
+        k: d.get(k, "") for k in
+        ("schema_type", "name", "description", "url", "author", "image",
+         "price", "currency", "brand", "sku", "availability", "rating",
+         "review_count", "phone", "address", "price_range", "opening_hours",
+         "logo", "faq", "breadcrumbs", "date_published")}),
+    "/api/robots-generator": lambda d: tools.robots_generate(**{
+        k: d.get(k, "") for k in
+        ("user_agent", "allow_paths", "disallow_paths", "crawl_delay",
+         "sitemap_url")}),
+    "/api/sitemap-generator": _api(tools.sitemap_generate, "urls",
+                                   "changefreq", "priority"),
+    "/api/slug-generator": lambda d: {"slug": tools.slugify(
+        d.get("title", ""), d.get("separator", "-"),
+        d.get("max_length", 0), bool(d.get("remove_stopwords")))},
+    "/api/utm-builder": lambda d: tools.utm_build(
+        d.get("url", ""), d.get("source", ""), d.get("medium", ""),
+        d.get("campaign", ""), d.get("term", ""), d.get("content", ""),
+        bool(d.get("lowercase"))),
+    "/api/case-converter": _api(tools.case_convert, "text", "mode"),
+    "/api/url-codec": _api(tools.url_codec, "text", "mode", "scope"),
+    "/api/html-minifier": _api(tools.html_minify, "html"),
+    "/api/meta-analyzer": _api(tools.meta_analyze, "url"),
+    "/api/status-checker": _api(tools.status_check, "url"),
+    "/api/website-audit": _api(tools.website_audit, "url"),
+    "/api/broken-link-checker": lambda d: tools.broken_link_checker(
+        d.get("url", ""), d.get("limit", 50)),
+    "/api/ssl-checker": _api(tools.ssl_checker, "domain"),
+    "/api/whois-lookup": _api(tools.whois_lookup, "domain"),
+    "/api/ip-lookup": _api(tools.ip_lookup, "query"),
+    "/api/dns-lookup": lambda d: tools.dns_lookup(
+        d.get("domain", ""), d.get("record_type", "ALL")),
+    "/api/robots-sitemap-test": _api(tools.robots_sitemap_test, "url",
+                                     "user_agent", "test_path"),
+}
+
+
+_rate_lock = threading.Lock()
+_rate_hits = defaultdict(deque)
+
+
+def rate_limited(ip):
+    if RATE_LIMIT <= 0:
+        return False
+    now = time.time()
+    with _rate_lock:
+        hits = _rate_hits[ip]
+        while hits and hits[0] < now - 60:
+            hits.popleft()
+        if len(hits) >= RATE_LIMIT:
+            return True
+        hits.append(now)
+        return False
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = f"SEOTools/{tools.VERSION}"
+    protocol_version = "HTTP/1.1"
+
+    def _send(self, code, body, ctype="application/json; charset=utf-8",
+              cache="no-store", head_only=False):
+        data = body if isinstance(body, bytes) else str(body).encode()
+        encoding = None
+        if (len(data) > 1024
+                and "gzip" in self.headers.get("Accept-Encoding", "")
+                and ctype.split(";")[0] in (
+                    "application/json", "text/html", "text/css",
+                    "text/javascript", "application/javascript",
+                    "image/svg+xml", "text/plain")):
+            data, encoding = gzip.compress(data), "gzip"
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", cache)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Permissions-Policy",
+                         "camera=(), microphone=(), geolocation=()")
+        self.send_header("Content-Security-Policy",
+                         "default-src 'self'; img-src 'self' blob: data:; "
+                         "style-src 'self'; script-src 'self'; "
+                         "connect-src 'self'; frame-ancestors 'self'; "
+                         "base-uri 'self'; form-action 'self'")
+        if encoding:
+            self.send_header("Content-Encoding", encoding)
+            self.send_header("Vary", "Accept-Encoding")
+        if self.path.startswith("/api/"):
+            self.send_header("Access-Control-Allow-Origin", CORS_ORIGIN)
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(data)
+
+    def _json(self, code, payload, head_only=False):
+        self._send(code, json.dumps(payload), head_only=head_only)
+
+    def _static(self, path, head_only=False):
+        relative = "index.html" if path in ("/", "") else path.lstrip("/")
+        full = os.path.normpath(os.path.join(FRONTEND, relative))
+        if not full.startswith(FRONTEND + os.sep) or not os.path.isfile(full):
+            not_found = os.path.join(FRONTEND, "404.html")
+            if os.path.isfile(not_found) and not path.startswith("/api/"):
+                with open(not_found, "rb") as fh:
+                    return self._send(404, fh.read(),
+                                      "text/html; charset=utf-8",
+                                      head_only=head_only)
+            return self._json(404, {"error": "Not found"}, head_only)
+        ctype = mimetypes.guess_type(full)[0] or "application/octet-stream"
+        if ctype.startswith("text/") or ctype in (
+                "application/javascript", "application/json",
+                "application/manifest+json"):
+            ctype += "; charset=utf-8"
+        cache = ("no-cache" if relative in ("index.html", "sw.js", "404.html")
+                 else "public, max-age=86400")
+        with open(full, "rb") as fh:
+            self._send(200, fh.read(), ctype, cache=cache, head_only=head_only)
+
+
+    def do_GET(self):
+        self._handle_get(head_only=False)
+
+    def do_HEAD(self):
+        self._handle_get(head_only=True)
+
+    def _handle_get(self, head_only):
+        path = urlparse(self.path).path
+        if path == "/api/health":
+            return self._json(200, {"ok": True, "version": tools.VERSION,
+                                    "tools": 26}, head_only)
+        if path == "/api/tools":
+            return self._json(200, {"version": tools.VERSION,
+                                    "endpoints": sorted(API)}, head_only)
+        if path.startswith("/api/"):
+            return self._json(405, {"error": "Use POST for this endpoint."},
+                              head_only)
+        self._static(path, head_only=head_only)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", CORS_ORIGIN)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def do_POST(self):
+        path = urlparse(self.path).path
+        # Read the body first: replying early (404/429/…) with the body
+        # still unread corrupts the next request on a keep-alive
+        # connection, which platform proxies reuse.
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            self.close_connection = True
+            return self._json(400, {"error": "Invalid Content-Length."})
+        if length < 0 or length > MAX_BODY:
+            self.close_connection = True
+            return self._json(413, {"error": "Request too large (max 2 MB)."})
+        raw = self.rfile.read(length) if length else b"{}"
+        if path not in API:
+            return self._json(404, {"error": "Unknown endpoint. See GET /api/tools"})
+        if rate_limited(client_ip(self.client_address[0],
+                                  self.headers.get("X-Forwarded-For"))):
+            return self._json(429, {"error": "Too many requests — "
+                                             "please wait a minute."})
+        try:
+            data = json.loads(raw or b"{}")
+            if not isinstance(data, dict):
+                raise ValueError("JSON body must be an object.")
+        except (ValueError, json.JSONDecodeError) as exc:
+            return self._json(400, {"error": f"Invalid JSON: {exc}"})
+        try:
+            self._json(200, API[path](data))
+        except ValueError as exc:
+            self._json(400, {"error": str(exc)})
+        except Exception as exc:  # keep the server alive on any tool bug
+            sys.stderr.write(f"Unhandled error on {path}: {exc!r}\n")
+            self._json(500, {"error": "Internal server error."})
+
+    def address_string(self):
+        return client_ip(self.client_address[0],
+                         self.headers.get("X-Forwarded-For"))
+
+    def log_message(self, fmt, *args):
+        if ACCESS_LOG:
+            sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
+
+
+def main():
+    port = int(os.environ.get("PORT", "8000"))
+    host = os.environ.get("HOST") or ("0.0.0.0" if "PORT" in os.environ
+                                      else "127.0.0.1")
+    server = ThreadingHTTPServer((host, port), Handler)
+    server.daemon_threads = True
+
+    def _shutdown(signum, _frame):
+        # Render/Railway send SIGTERM on deploy/restart: stop accepting
+        # new requests and exit cleanly instead of being force-killed.
+        print(f"\nReceived signal {signum}, shutting down…", flush=True)
+        threading.Thread(target=server.shutdown, daemon=True).start()
+
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            signal.signal(sig, _shutdown)
+        except (ValueError, OSError):  # not main thread / unsupported
+            pass
+    print(f"SEO Tools v{tools.VERSION} running at http://{host}:{port} "
+          f"(open http://localhost:{port} — Ctrl+C to stop)", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
