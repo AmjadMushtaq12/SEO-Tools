@@ -24,10 +24,22 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(ROOT, "backend"))
+# Support both layouts: the normal frontend/ + backend/ folders, and a
+# flat layout where every file sits at the repository root (which is
+# what GitHub's web upload produces when files are dragged in loose).
+_BACKEND = os.path.join(ROOT, "backend")
+sys.path.insert(0, _BACKEND if os.path.isfile(
+    os.path.join(_BACKEND, "tools.py")) else ROOT)
 import tools  # noqa: E402
 
-FRONTEND = os.path.join(ROOT, "frontend")
+_FRONTEND_DIR = os.path.join(ROOT, "frontend")
+FRONTEND = _FRONTEND_DIR if os.path.isfile(
+    os.path.join(_FRONTEND_DIR, "index.html")) else ROOT
+# In the flat layout the frontend shares the root with the backend, so
+# only these public files may be served — never server.py/tools.py etc.
+_FLAT_PUBLIC = {"index.html", "app.js", "styles.css", "404.html",
+                "sw.js", "favicon.svg", "manifest.webmanifest",
+                "robots.txt"}
 MAX_BODY = 2_000_000
 RATE_LIMIT = int(os.environ.get("RATE_LIMIT_PER_MIN", "120"))
 CORS_ORIGIN = os.environ.get("CORS_ORIGIN", "*")
@@ -171,6 +183,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _static(self, path, head_only=False):
         relative = "index.html" if path in ("/", "") else path.lstrip("/")
+        if FRONTEND == ROOT and relative not in _FLAT_PUBLIC:
+            relative = "__not_public__"
         full = os.path.normpath(os.path.join(FRONTEND, relative))
         if not full.startswith(FRONTEND + os.sep) or not os.path.isfile(full):
             not_found = os.path.join(FRONTEND, "404.html")
