@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v3.0.0 — 26 tools.
+/* SEO Tools frontend v3.0.1 — 26 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -694,7 +694,7 @@ const TOOLS = [
      child_sitemaps: r.sitemap.child_sitemaps, error: r.sitemap.error});
    if (r.sitemap.sample_urls && r.sitemap.sample_urls.length)
      html += "<h4>Sample URLs</h4>" + pre(r.sitemap.sample_urls.join("\n"));
-   return jsonResult(r, html); }},,
+   return jsonResult(r, html); }},
 {id: "long-tail-keywords", icon: "🌱", name: "Long-Tail Keyword Generator", cat: "Keywords",
  desc: "Generate long-tail keyword ideas from a seed keyword using questions, modifiers and intent words.",
  fields: [T("keyword", "Seed keyword", "e.g. seo tools"), T("topic", "Audience / place (optional)", "e.g. small business")],
