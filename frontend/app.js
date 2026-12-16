@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v3.3.0 — 26 tools.
+/* SEO Tools frontend v3.4.0 — 26 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -1705,6 +1705,152 @@ const TOOLS = [
      v.upper ? crypto.randomUUID().toUpperCase() : crypto.randomUUID()).join("\n");
    return codeResult(out, [], {name: "uuids.txt", content: out});
  }},
+{id: "is-it-down", icon: "🟢", name: "Is It Down Checker", cat: "Technical",
+ desc: "Check if a website is up or down for everyone, with status and response time.",
+ fields: [URLF("url", "Website URL")],
+ sample: {url: "https://example.com"},
+ run: async v => {
+   const r = await api("/api/status-checker", v);
+   const up = r.status >= 200 && r.status < 400;
+   return jsonResult(r, `<p style="font-size:1.3rem">${up ? "🟢 <b>It's up!</b>" : "🔴 <b>It looks down</b>"}</p>` +
+     stats({status_code: r.status, response_time: r.response_time_ms + " ms",
+       https: r.https ? "Yes" : "No", server: r.server || "—"}));
+ }},
+
+{id: "ping-website", icon: "📶", name: "Ping Website Tool", cat: "Technical",
+ desc: "Measure how fast a website responds, with a speed grade from A to F.",
+ fields: [URLF("url", "Website URL")],
+ sample: {url: "https://example.com"},
+ run: async v => {
+   const r = await api("/api/status-checker", v);
+   const ms = r.response_time_ms;
+   const grade = ms < 200 ? "A (Very fast)" : ms < 500 ? "B (Fast)" : ms < 1000 ? "C (Okay)" : ms < 2000 ? "D (Slow)" : "F (Very slow)";
+   return jsonResult({...r, grade}, stats({response_time: ms + " ms", grade, status_code: r.status}));
+ }},
+
+{id: "page-speed-checker", icon: "⚡", name: "Page Speed Checker", cat: "Analysis",
+ desc: "Estimate page speed from response time and page size, with improvement tips.",
+ fields: [URLF("url", "Website URL")],
+ sample: {url: "https://example.com"},
+ run: async v => {
+   const r = await api("/api/meta-analyzer", v);
+   let score = 100;
+   if (r.response_time_ms > 1000) score -= 30; else if (r.response_time_ms > 500) score -= 15;
+   else if (r.response_time_ms > 200) score -= 5;
+   if (r.page_size_kb > 3000) score -= 30; else if (r.page_size_kb > 1500) score -= 15;
+   else if (r.page_size_kb > 500) score -= 5;
+   const tips = [];
+   if (r.response_time_ms > 500) tips.push("Server response is slow — consider faster hosting or caching.");
+   if (r.page_size_kb > 1500) tips.push("Page HTML is large — compress images and minify code.");
+   if (!tips.length) tips.push("Response time and page size look healthy.");
+   return jsonResult({...r, speed_score: score},
+     stats({speed_score: score + " / 100 (estimate)", response_time: r.response_time_ms + " ms",
+       page_size: r.page_size_kb + " KB"}) +
+     "<h3>Tips</h3><ul>" + tips.map(t => `<li>${esc(t)}</li>`).join("") + "</ul>" +
+     '<p class="muted">Estimate based on server response and HTML size. For full Core Web Vitals, use Google PageSpeed Insights.</p>');
+ }},
+
+{id: "http-headers-checker", icon: "🧾", name: "HTTP Headers Checker", cat: "Technical",
+ desc: "View all HTTP response headers and check security headers of any website.",
+ fields: [URLF("url", "Website URL")],
+ sample: {url: "https://example.com"},
+ run: async v => {
+   const r = await api("/api/status-checker", v);
+   const sec = Object.entries(r.security_headers || {})
+     .map(([k, val]) => `<li>${val ? "✅" : "❌"} ${esc(k)}</li>`).join("");
+   return jsonResult(r, stats({status_code: r.status, server: r.server || "—",
+       content_type: r.content_type || "—"}) +
+     "<h3>Security headers</h3><ul>" + sec + "</ul>" +
+     "<h3>All headers</h3>" + kv(r.all_headers || {}));
+ }},
+
+{id: "open-graph-checker", icon: "🖼️", name: "Open Graph Checker", cat: "Meta & Schema",
+ desc: "Check a page's Open Graph tags to see how it looks when shared on Facebook and WhatsApp.",
+ fields: [URLF("url", "Website URL")],
+ sample: {url: "https://seo-tools-delta-six.vercel.app/"},
+ run: async v => {
+   const r = await api("/api/meta-analyzer", v);
+   const og = r.open_graph || {};
+   const need = ["og:title", "og:description", "og:image", "og:url", "og:type"];
+   const checks = need.map(k => `<li>${og[k] ? "✅" : "❌"} ${k}${og[k] ? ": " + esc(og[k]) : " missing"}</li>`).join("");
+   return jsonResult(r, "<h3>Open Graph tags</h3><ul>" + checks + "</ul>" +
+     (og["og:image"] ? `<img class="preview-img" alt="Open Graph image preview" src="${esc(og["og:image"])}">` : ""));
+ }},
+
+{id: "twitter-card-checker", icon: "🐦", name: "Twitter Card Checker", cat: "Meta & Schema",
+ desc: "Check Twitter/X card tags and preview how your link looks when shared.",
+ fields: [URLF("url", "Website URL")],
+ sample: {url: "https://seo-tools-delta-six.vercel.app/"},
+ run: async v => {
+   const r = await api("/api/meta-analyzer", v);
+   const tw = r.twitter || {};
+   const need = ["twitter:card", "twitter:title", "twitter:description", "twitter:image"];
+   const checks = need.map(k => `<li>${tw[k] ? "✅" : "❌"} ${k}${tw[k] ? ": " + esc(tw[k]) : " missing"}</li>`).join("");
+   return jsonResult(r, "<h3>Twitter Card tags</h3><ul>" + checks + "</ul>" +
+     (tw["twitter:image"] ? `<img class="preview-img" alt="Twitter card image preview" src="${esc(tw["twitter:image"])}">` : ""));
+ }},
+
+{id: "mobile-friendly-test", icon: "📱", name: "Mobile Friendly Test", cat: "Analysis",
+ desc: "Check if a page is set up for mobile: viewport tag, charset and readable structure.",
+ fields: [URLF("url", "Website URL")],
+ sample: {url: "https://seo-tools-delta-six.vercel.app/"},
+ run: async v => {
+   const r = await api("/api/meta-analyzer", v);
+   const checks = [
+     ["Viewport meta tag", !!r.viewport, r.viewport || "missing"],
+     ["Responsive width (width=device-width)", /width=device-width/.test(r.viewport || ""), ""],
+     ["Charset declared", !!r.charset, r.charset || "missing"],
+     ["Language declared", !!r.lang, r.lang || "missing"],
+     ["Exactly one H1", (r.heading_counts || {}).h1 === 1, ((r.heading_counts || {}).h1 || 0) + " found"]];
+   const passed = checks.filter(c => c[1]).length;
+   return jsonResult(r, stats({score: passed + " / " + checks.length,
+       verdict: passed >= 4 ? "Mobile friendly ✅" : "Needs mobile fixes ⚠️"}) +
+     "<ul>" + checks.map(c => `<li>${c[1] ? "✅" : "❌"} ${esc(c[0])}${c[2] ? " — " + esc(c[2]) : ""}</li>`).join("") + "</ul>");
+ }},
+
+{id: "domain-hosting-checker", icon: "🏠", name: "Domain Hosting Checker", cat: "Technical",
+ desc: "Find a domain's IP address, nameservers and web server / hosting clues.",
+ fields: [T("domain", "Domain", "example.com")],
+ sample: {domain: "example.com"},
+ run: async v => {
+   const dns = await api("/api/dns-lookup", v);
+   const status = await api("/api/status-checker", {url: "https://" + v.domain});
+   return jsonResult({dns, server: status.server},
+     stats({domain: v.domain, server: status.server || "—",
+       powered_by: status.powered_by || "—", https: status.https ? "Yes" : "No"}) +
+     "<h3>DNS records</h3>" + kv(Object.fromEntries(
+       Object.entries(dns).filter(([k, val]) => typeof val !== "object" || Array.isArray(val))
+         .map(([k, val]) => [k, Array.isArray(val) ? val.join(", ") : val]))));
+ }},
+
+{id: "heading-structure-checker", icon: "🪜", name: "Heading Structure Checker", cat: "Analysis",
+ desc: "Check H1–H6 heading counts and structure of any web page for SEO.",
+ fields: [URLF("url", "Website URL")],
+ sample: {url: "https://seo-tools-delta-six.vercel.app/"},
+ run: async v => {
+   const r = await api("/api/meta-analyzer", v);
+   const h = r.heading_counts || {};
+   const tips = [];
+   if (h.h1 !== 1) tips.push("Use exactly one H1 heading.");
+   if (!h.h2) tips.push("Add H2 subheadings to structure your content.");
+   if (!tips.length) tips.push("Heading structure looks good.");
+   return jsonResult(r, stats({h1: h.h1 || 0, h2: h.h2 || 0, h3: h.h3 || 0,
+       h4: h.h4 || 0, h5: h.h5 || 0, h6: h.h6 || 0}) +
+     ((r.h1 || []).length ? "<h3>H1 text</h3>" + pre(r.h1.join("\n")) : "") +
+     "<h3>Tips</h3><ul>" + tips.map(t => `<li>${esc(t)}</li>`).join("") + "</ul>");
+ }},
+
+{id: "canonical-checker", icon: "🔗", name: "Canonical Tag Checker", cat: "Meta & Schema",
+ desc: "Check a page's canonical URL, robots meta and hreflang tags.",
+ fields: [URLF("url", "Website URL")],
+ sample: {url: "https://seo-tools-delta-six.vercel.app/"},
+ run: async v => {
+   const r = await api("/api/meta-analyzer", v);
+   return jsonResult(r, stats({canonical: r.canonical || "❌ Not declared",
+       robots_meta: r.robots || "Not declared (indexable by default)",
+       hreflang_tags: (r.hreflang || []).length, language: r.lang || "—"}) +
+     ((r.hreflang || []).length ? "<h3>Hreflang</h3>" + pre(JSON.stringify(r.hreflang, null, 2)) : ""));
+ }},
 ];
 
 /* Export for the Node test-suite; harmless in the browser. */
@@ -1819,8 +1965,8 @@ function showHome() {
   current = null;
   $("#toolView").hidden = true;
   $("#home").hidden = false;
-  setMeta("SEO Tools — 84 Free SEO Tools Online (No Sign-Up)",
-    "84 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
+  setMeta("SEO Tools — 94 Free SEO Tools Online (No Sign-Up)",
+    "94 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid(); renderRecent();
   window.scrollTo(0, 0);
 }
