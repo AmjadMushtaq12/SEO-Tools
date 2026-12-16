@@ -240,3 +240,10 @@ footer{margin-top:auto;width:100%}
 .tag{background:#e0f2fe;color:#075985}
 body.dark .tag{background:#0c3550;color:#bae6fd}
 @media(max-width:760px){.hero{border-radius:18px;padding:30px 16px 24px}}
+
+/* QA polish v3.9.0 */
+.field-error{outline:2px solid #dc2626!important;outline-offset:1px}
+#search::placeholder{color:#94a3b8}
+body.dark #search::placeholder{color:#cbd5e1}
+body.dark .tag{background:#164e63;color:#e0f2fe}
+footer nav{line-height:2}

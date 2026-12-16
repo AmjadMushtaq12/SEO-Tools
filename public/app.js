@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v3.8.0 — 108 tools.
+/* SEO Tools frontend v3.9.0 — 108 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -215,8 +215,11 @@ const TOOLS = [
  desc: "Count words, characters, sentences, paragraphs and reading time.",
  fields: [TA("text", "Your text", "Paste your content here…")],
  sample: {text: SAMPLE_TEXT},
- run: async v => { const r = await api("/api/word-counter", v);
-   return jsonResult(r, stats(r)); }},
+ run: async v => {
+   if (!(v.text || "").trim()) throw new Error("Type or paste some text first — counts update live as you type.");
+   const r = await api("/api/word-counter", v);
+   return jsonResult(r, "<p>✅ Counted — see the live results above. Copy or export them below.</p>");
+ }},
 
 {id: "keyword-density", icon: "🎯", name: "Keyword Density Checker", cat: "Keywords",
  desc: "See how often a keyword appears and whether the density is healthy.",
@@ -1331,7 +1334,7 @@ const TOOLS = [
  }},
 
 {id: "reverse-text", icon: "↩️", name: "Reverse Text Generator", cat: "Content",
- desc: "Reverse any text backwards, reverse each word, or flip lines upside down in order.",
+ desc: "Flip text backwards, reverse each word, or reverse the order of lines.",
  fields: [TA("text", "Your text"), SEL("mode", "Mode", ["Reverse everything", "Reverse each word", "Reverse line order"])],
  sample: {text: "SEO tools are great", mode: "Reverse everything"},
  run: v => {
@@ -2201,7 +2204,7 @@ function renderGrid() {
     $("#favHint").textContent = list.length + (list.length === 1 ? " tool" : " tools") +
       (q ? ` matching “${q}”` : ` in ${activeCat}`);
   else $("#favHint").textContent = favorites.length
-    ? `★ ${favorites.length} favorite${favorites.length > 1 ? "s" : ""} saved on this device`
+    ? `★ ${favorites.length} favorite${favorites.length > 1 ? "s" : ""} saved · Tip: press / to search`
     : "Tip: tap ★ on any tool to save it under Favorites.";
 }
 
@@ -2448,6 +2451,9 @@ async function runCurrent() {
   } catch (error) {
     lastResult = null;
     $("#result").innerHTML = `<div class="err">⚠️ ${esc(error.message)}</div>`;
+    const first = document.querySelector("#fields input, #fields textarea, #fields select");
+    if (first) { first.classList.add("field-error"); first.focus();
+      first.addEventListener("input", () => first.classList.remove("field-error"), {once: true}); }
     $("#copyBtn").hidden = $("#downloadBtn").hidden = $("#exportBtn").hidden = true;
   } finally {
     button.disabled = false;
