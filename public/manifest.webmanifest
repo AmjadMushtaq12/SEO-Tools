@@ -18,7 +18,7 @@
     {
       "purpose": "any",
       "sizes": "any",
-      "src": "favicon.svg",
+      "src": "favicon.svg?v=bee1",
       "type": "image/svg+xml"
     }
   ]
