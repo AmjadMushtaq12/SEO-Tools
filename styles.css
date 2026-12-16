@@ -228,3 +228,15 @@ footer{margin-top:auto;width:100%}
 .kw-list li{display:flex;justify-content:space-between;gap:14px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px}
 .kw-list .pct{color:var(--muted);white-space:nowrap}
 .autosave-note{color:var(--muted);font-size:13px;margin-top:10px}
+
+/* Unique premium design v3.0.0 */
+.topbar{background:linear-gradient(90deg,#0b1120,#14264d 55%,#0e3a24)}
+.hero{background:linear-gradient(135deg,#111a33,#173a2a);color:#fff;border-radius:22px;padding:44px 22px 34px;margin-bottom:26px;box-shadow:0 18px 40px rgba(10,25,50,.25)}
+.hero p{color:#c7d2e8}
+.hero h1{background:linear-gradient(90deg,#fff,#4ade80);-webkit-background-clip:text;background-clip:text;color:transparent}
+#search{border:none;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.card{border-top:4px solid var(--accent);border-radius:16px}
+.card:hover{box-shadow:0 16px 34px rgba(20,60,40,.18)}
+.tag{background:#e0f2fe;color:#075985}
+body.dark .tag{background:#0c3550;color:#bae6fd}
+@media(max-width:760px){.hero{border-radius:18px;padding:30px 16px 24px}}

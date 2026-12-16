@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v2.6.0 — 26 tools.
+/* SEO Tools frontend v3.0.0 — 26 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -75,6 +75,37 @@ function normUrl(value) {
   if (!parsed.hostname) throw new Error("Enter a valid URL with a domain.");
   return parsed;
 }
+
+function resizeImage(v, convertOnly) {
+  return new Promise((resolve, reject) => {
+    const file = v.file;
+    if (!file) return reject(new Error("Choose an image first."));
+    if (!file.type.startsWith("image/")) return reject(new Error("That file is not an image."));
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let w = parseInt(v.width, 10) || img.naturalWidth;
+      let h = parseInt(v.height, 10) || Math.round(img.naturalHeight * w / img.naturalWidth);
+      if (convertOnly) { w = img.naturalWidth; h = img.naturalHeight; }
+      const canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (v.format === "image/jpeg") { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); }
+      ctx.drawImage(img, 0, 0, w, h);
+      canvas.toBlob(blob => {
+        if (!blob) return reject(new Error("Could not process that image."));
+        const ext = v.format.split("/")[1].replace("jpeg", "jpg");
+        resolve({html: `<img class="preview-img" alt="Processed image preview" src="${URL.createObjectURL(blob)}"><p>Done: ${w}×${h}px, ${(blob.size/1024).toFixed(1)} KB — tap Download.</p>`,
+          text: w + "x" + h, raw: {width: w, height: h, bytes: blob.size},
+          download: {name: "image-" + w + "x" + h + "." + ext, blob}});
+      }, v.format, 0.92);
+    };
+    img.onerror = () => reject(new Error("Could not read that image."));
+    img.src = url;
+  });
+}
+
 const lengthWarnings = (title, description) => {
   const w = [];
   if (title && (title.length < 30 || title.length > 60))
@@ -663,7 +694,379 @@ const TOOLS = [
      child_sitemaps: r.sitemap.child_sitemaps, error: r.sitemap.error});
    if (r.sitemap.sample_urls && r.sitemap.sample_urls.length)
      html += "<h4>Sample URLs</h4>" + pre(r.sitemap.sample_urls.join("\n"));
-   return jsonResult(r, html); }},
+   return jsonResult(r, html); }},,
+{id: "long-tail-keywords", icon: "🌱", name: "Long-Tail Keyword Generator", cat: "Keywords",
+ desc: "Generate long-tail keyword ideas from a seed keyword using questions, modifiers and intent words.",
+ fields: [T("keyword", "Seed keyword", "e.g. seo tools"), T("topic", "Audience / place (optional)", "e.g. small business")],
+ sample: {keyword: "seo tools", topic: "small business"},
+ run: v => {
+   const k = (v.keyword || "").trim().toLowerCase();
+   if (!k) throw new Error("Enter a seed keyword.");
+   const t = (v.topic || "").trim().toLowerCase();
+   const pre = ["best", "free", "top", "cheap", "how to use", "how to choose", "what is", "why use", "online", "professional"];
+   const post = ["for beginners", "for small business", "online free", "without sign up", "step by step", "guide", "tips", "checklist", "examples", "2026"];
+   const out = [...pre.map(p => p + " " + k), ...post.map(p => k + " " + p)];
+   if (t) out.push(k + " for " + t, "best " + k + " for " + t, k + " " + t + " guide");
+   const uniq = [...new Set(out)];
+   return codeResult(uniq.join("\n"), [], {name: "long-tail-keywords.txt", content: uniq.join("\n")});
+ }},
+
+{id: "text-summarizer", icon: "✂️", name: "Text Summarizer", cat: "Content",
+ desc: "Summarize long text into its most important sentences, instantly in your browser.",
+ fields: [TA("text", "Your text"), SEL("count", "Summary sentences", ["3", "5", "8"])],
+ sample: {text: SAMPLE_TEXT, count: "3"},
+ run: v => {
+   const sentences = (v.text || "").match(/[^.!?\n]+[.!?]+/g) || [];
+   if (sentences.length < 2) throw new Error("Enter at least 2 sentences.");
+   const freq = {};
+   (v.text.toLowerCase().match(/[a-z0-9]+/g) || []).forEach(w => { if (w.length > 3) freq[w] = (freq[w] || 0) + 1; });
+   const scored = sentences.map((s, i) => ({s: s.trim(), i,
+     score: (s.toLowerCase().match(/[a-z0-9]+/g) || []).reduce((n, w) => n + (freq[w] || 0), 0)}));
+   const keep = scored.sort((a, b) => b.score - a.score)
+     .slice(0, parseInt(v.count, 10)).sort((a, b) => a.i - b.i);
+   const summary = keep.map(x => x.s).join(" ");
+   return codeResult(summary, [], {name: "summary.txt", content: summary});
+ }},
+
+{id: "paraphrasing-tool", icon: "🔄", name: "Paraphrasing Tool", cat: "Content",
+ desc: "Rewrite sentences with simpler synonyms to say the same thing in fresh words.",
+ fields: [TA("text", "Your text")],
+ sample: {text: "This is a very good and important tool to help you improve your website quickly."},
+ run: v => {
+   if (!(v.text || "").trim()) throw new Error("Enter some text.");
+   const syn = {good: "great", very: "really", important: "essential", help: "support",
+     improve: "enhance", quickly: "fast", big: "large", small: "compact", make: "create",
+     use: "utilize", show: "display", get: "receive", buy: "purchase", free: "no-cost",
+     easy: "simple", hard: "difficult", fast: "quick", new: "fresh", best: "top",
+     many: "numerous", often: "frequently", start: "begin", end: "finish", need: "require"};
+   let changed = 0;
+   const out = v.text.replace(/[A-Za-z]+/g, w => {
+     const s = syn[w.toLowerCase()];
+     if (!s) return w;
+     changed++;
+     return w[0] === w[0].toUpperCase() ? s[0].toUpperCase() + s.slice(1) : s;
+   });
+   return codeResult(out, changed ? [] : ["No common words found to rewrite — try different text."],
+     {name: "paraphrased.txt", content: out});
+ }},
+
+{id: "small-text-generator", icon: "ᵃ", name: "Small Text Generator", cat: "Content",
+ desc: "Convert normal text into small superscript-style Unicode text for bios and posts.",
+ fields: [T("text", "Your text", "Hello World")],
+ sample: {text: "Hello World"},
+ run: v => {
+   const map = {a:"ᵃ",b:"ᵇ",c:"ᶜ",d:"ᵈ",e:"ᵉ",f:"ᶠ",g:"ᵍ",h:"ʰ",i:"ⁱ",j:"ʲ",k:"ᵏ",l:"ˡ",m:"ᵐ",n:"ⁿ",o:"ᵒ",p:"ᵖ",q:"۹",r:"ʳ",s:"ˢ",t:"ᵗ",u:"ᵘ",v:"ᵛ",w:"ʷ",x:"ˣ",y:"ʸ",z:"ᶻ","0":"⁰","1":"¹","2":"²","3":"³","4":"⁴","5":"⁵","6":"⁶","7":"⁷","8":"⁸","9":"⁹"};
+   const out = (v.text || "").toLowerCase().split("").map(c => map[c] || c).join("");
+   if (!out.trim()) throw new Error("Enter some text.");
+   return codeResult(out);
+ }},
+
+{id: "invisible-character", icon: "👻", name: "Invisible Character Generator", cat: "Content",
+ desc: "Generate invisible Unicode characters to copy for blank names, bios and messages.",
+ fields: [SEL("count", "How many characters?", ["1", "5", "10", "50"])],
+ sample: {count: "5"},
+ run: v => codeResult("\u3164".repeat(parseInt(v.count, 10)),
+   ["The characters above are invisible — tap Copy result to use them."])},
+
+{id: "citation-generator", icon: "📚", name: "Citation Generator", cat: "Content",
+ desc: "Create APA, MLA and Chicago citations for a web page in seconds.",
+ fields: [T("author", "Author", "e.g. Smith, John"), T("title", "Page / article title"),
+   T("site", "Website name"), URLF("url", "Page URL"), T("year", "Year", "2026")],
+ sample: {author: "Smith, John", title: "SEO Tips for Beginners", site: "Example Blog",
+   url: "https://example.com/seo-tips", year: "2026"},
+ run: v => {
+   if (!v.title || !v.url) throw new Error("Enter at least a title and URL.");
+   const a = v.author || "Unknown author", y = v.year || new Date().getFullYear();
+   const lines = [
+     "APA: " + a + " (" + y + "). " + v.title + ". " + (v.site || "") + ". " + v.url,
+     "MLA: " + a + ". “" + v.title + ".” " + (v.site || "") + ", " + y + ", " + v.url + ".",
+     "Chicago: " + a + ". “" + v.title + ".” " + (v.site || "") + ". " + y + ". " + v.url + "."];
+   return codeResult(lines.join("\n\n"));
+ }},
+
+{id: "remove-duplicate-lines", icon: "🧹", name: "Remove Duplicate Lines", cat: "Content",
+ desc: "Clean lists by removing repeated lines, keeping the first copy of each.",
+ fields: [TA("text", "Your list (one item per line)")],
+ sample: {text: "apple\nbanana\napple\norange\nbanana"},
+ run: v => {
+   const lines = (v.text || "").split("\n");
+   const seen = new Set(), out = [];
+   lines.forEach(l => { const k = l.trim().toLowerCase();
+     if (k && !seen.has(k)) { seen.add(k); out.push(l.trim()); } });
+   if (!out.length) throw new Error("Enter at least one line.");
+   return codeResult(out.join("\n"),
+     ["Removed " + (lines.filter(l => l.trim()).length - out.length) + " duplicate line(s)."],
+     {name: "unique-lines.txt", content: out.join("\n")});
+ }},
+
+{id: "sort-lines", icon: "↕️", name: "Sort Lines Alphabetically", cat: "Content",
+ desc: "Sort any list A–Z or Z–A, with optional duplicate removal.",
+ fields: [TA("text", "Your list (one item per line)"),
+   SEL("order", "Order", ["A to Z", "Z to A"]), CHK("unique", "Remove duplicates")],
+ sample: {text: "banana\napple\ncherry", order: "A to Z", unique: false},
+ run: v => {
+   let lines = (v.text || "").split("\n").map(l => l.trim()).filter(Boolean);
+   if (!lines.length) throw new Error("Enter at least one line.");
+   if (v.unique) lines = [...new Set(lines)];
+   lines.sort((a, b) => a.localeCompare(b));
+   if (v.order === "Z to A") lines.reverse();
+   return codeResult(lines.join("\n"), [], {name: "sorted-lines.txt", content: lines.join("\n")});
+ }},
+
+{id: "find-and-replace", icon: "🔍", name: "Find and Replace Text", cat: "Content",
+ desc: "Find every occurrence of a word or phrase and replace it in your text.",
+ fields: [TA("text", "Your text"), T("find", "Find"), T("replace", "Replace with")],
+ sample: {text: "I love cats. Cats are great.", find: "cats", replace: "dogs"},
+ run: v => {
+   if (!v.text || !v.find) throw new Error("Enter text and what to find.");
+   const count = v.text.toLowerCase().split(v.find.toLowerCase()).length - 1;
+   const out = v.text.replace(new RegExp(v.find.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), v.replace || "");
+   return codeResult(out, ["Replaced " + count + " occurrence(s)."]);
+ }},
+
+{id: "lorem-ipsum-generator", icon: "📄", name: "Lorem Ipsum Generator", cat: "Content",
+ desc: "Generate placeholder paragraphs, sentences or words for designs and mockups.",
+ fields: [SEL("unit", "Generate", ["Paragraphs", "Sentences", "Words"]),
+   SEL("count", "How many?", ["1", "3", "5", "10"])],
+ sample: {unit: "Paragraphs", count: "3"},
+ run: v => {
+   const words = "lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat".split(" ");
+   const rnd = n => Math.floor(Math.random() * n);
+   const sentence = () => { const s = Array.from({length: 6 + rnd(8)}, () => words[rnd(words.length)]).join(" ");
+     return s[0].toUpperCase() + s.slice(1) + "."; };
+   const n = parseInt(v.count, 10);
+   let out;
+   if (v.unit === "Words") out = Array.from({length: n * 10}, () => words[rnd(words.length)]).join(" ");
+   else if (v.unit === "Sentences") out = Array.from({length: n}, sentence).join(" ");
+   else out = Array.from({length: n}, () => Array.from({length: 4}, sentence).join(" ")).join("\n\n");
+   return codeResult(out, [], {name: "lorem-ipsum.txt", content: out});
+ }},
+
+{id: "image-resizer", icon: "↔️", name: "Image Resizer", cat: "Images",
+ desc: "Resize JPG, PNG or WebP images to exact dimensions in your browser. Nothing is uploaded.",
+ fields: [{k: "file", label: "Choose image", type: "file"},
+   T("width", "New width (px)", "800"), T("height", "New height (px, optional)", ""),
+   SEL("format", "Output format", ["image/jpeg", "image/png", "image/webp"])],
+ sample: null,
+ run: v => resizeImage(v, false)},
+
+{id: "image-converter", icon: "🔁", name: "Image Converter", cat: "Images",
+ desc: "Convert images between JPG, PNG and WebP in your browser. Nothing is uploaded.",
+ fields: [{k: "file", label: "Choose image", type: "file"},
+   SEL("format", "Convert to", ["image/png", "image/jpeg", "image/webp"])],
+ sample: null,
+ run: v => resizeImage({...v, width: "", height: ""}, true)},
+
+{id: "favicon-generator", icon: "⭐", name: "Favicon Generator", cat: "Images",
+ desc: "Create a favicon from a letter or emoji with your brand color, ready to download.",
+ fields: [T("letter", "Letter or emoji", "S"), T("color", "Background color (hex)", "#111a33"),
+   SEL("size", "Size", ["64", "128", "256", "512"])],
+ sample: {letter: "S", color: "#111a33", size: "256"},
+ run: v => new Promise((resolve, reject) => {
+   const size = parseInt(v.size, 10) || 256;
+   const canvas = document.createElement("canvas");
+   canvas.width = canvas.height = size;
+   const ctx = canvas.getContext("2d");
+   ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(v.color || "") ? v.color : "#111a33";
+   ctx.beginPath(); ctx.roundRect(0, 0, size, size, size * 0.2); ctx.fill();
+   ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+   ctx.font = "bold " + Math.round(size * 0.55) + "px system-ui, sans-serif";
+   ctx.fillText((v.letter || "S").slice(0, 2), size / 2, size / 2 + size * 0.03);
+   canvas.toBlob(blob => blob
+     ? resolve({html: `<img class="preview-img" alt="Favicon preview" src="${URL.createObjectURL(blob)}"><p>Your ${size}×${size} favicon is ready — tap Download.</p>`,
+         text: "favicon.png", raw: {size}, download: {name: "favicon.png", blob}})
+     : reject(new Error("Could not create the favicon.")), "image/png");
+ })},
+
+{id: "domain-age-checker", icon: "🎂", name: "Domain Age Checker", cat: "Technical",
+ desc: "Find when a domain was registered and exactly how old it is.",
+ fields: [T("domain", "Domain", "example.com")],
+ sample: {domain: "google.com"},
+ run: async v => {
+   const r = await api("/api/whois-lookup", v);
+   if (!r.created) throw new Error("No registration date found for this domain.");
+   const created = new Date(r.created), now = new Date();
+   const days = Math.floor((now - created) / 86400000);
+   const years = (days / 365.25).toFixed(1);
+   return jsonResult({...r, age_days: days, age_years: years},
+     stats({domain: r.domain, registered: r.created.slice(0, 10),
+       age_years: years + " years", age_days: days,
+       registrar: r.registrar || "—", expires: (r.expires || "").slice(0, 10) || "—"}));
+ }},
+
+{id: "redirect-checker", icon: "↪️", name: "Redirect Checker", cat: "Technical",
+ desc: "Follow a URL's redirect chain and see every hop, status code and final destination.",
+ fields: [URLF("url", "Website URL", "http://example.com")],
+ sample: {url: "http://example.com"},
+ run: async v => {
+   const r = await api("/api/status-checker", v);
+   const hops = (r.redirects || []).map((x, i) =>
+     `<li>Hop ${i + 1}: ${esc(typeof x === "string" ? x : (x.url || JSON.stringify(x)))}</li>`).join("");
+   return jsonResult(r, stats({final_status: r.status, redirects: r.redirect_count || 0,
+     response_time_ms: r.response_time_ms, https: r.https ? "Yes" : "No"}) +
+     (hops ? "<h3>Redirect chain</h3><ul>" + hops + "</ul>"
+           : "<p>No redirects — the URL loads directly.</p>"));
+ }},
+
+{id: "what-is-my-browser", icon: "🌐", name: "What Is My Browser?", cat: "Technical",
+ desc: "See your browser, device, screen size, language and connection details instantly.",
+ fields: [],
+ sample: {},
+ run: () => {
+   const info = {browser: navigator.userAgent, language: navigator.language,
+     platform: navigator.platform || "—",
+     screen: screen.width + "×" + screen.height,
+     window: innerWidth + "×" + innerHeight,
+     online: navigator.onLine ? "Yes" : "No",
+     cookies_enabled: navigator.cookieEnabled ? "Yes" : "No",
+     touch_points: navigator.maxTouchPoints || 0,
+     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone};
+   return jsonResult(info, kv(info));
+ }},
+
+{id: "password-generator", icon: "🔐", name: "Password Generator", cat: "Technical",
+ desc: "Generate strong random passwords with letters, numbers and symbols.",
+ fields: [SEL("length", "Length", ["12", "16", "20", "32"]),
+   CHK("symbols", "Include symbols"), SEL("count", "How many?", ["1", "5", "10"])],
+ sample: {length: "16", symbols: true, count: "5"},
+ run: v => {
+   let chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+   if (v.symbols) chars += "!@#$%^&*()-_=+";
+   const make = () => Array.from(crypto.getRandomValues(new Uint32Array(parseInt(v.length, 10))),
+     n => chars[n % chars.length]).join("");
+   const out = Array.from({length: parseInt(v.count, 10)}, make).join("\n");
+   return codeResult(out, ["Store passwords in a password manager — never reuse them."]);
+ }},
+
+{id: "hash-generator", icon: "🧬", name: "Hash Generator (SHA)", cat: "Technical",
+ desc: "Generate SHA-1, SHA-256, SHA-384 and SHA-512 hashes of any text.",
+ fields: [TA("text", "Your text")],
+ sample: {text: "hello world"},
+ run: async v => {
+   if (!(v.text || "").trim()) throw new Error("Enter some text.");
+   const data = new TextEncoder().encode(v.text);
+   const lines = [];
+   for (const algo of ["SHA-1", "SHA-256", "SHA-384", "SHA-512"]) {
+     const buf = await crypto.subtle.digest(algo, data);
+     lines.push(algo + ": " + [...new Uint8Array(buf)]
+       .map(b => b.toString(16).padStart(2, "0")).join(""));
+   }
+   return codeResult(lines.join("\n\n"));
+ }},
+
+{id: "base64-codec", icon: "🔤", name: "Base64 Encoder / Decoder", cat: "Technical",
+ desc: "Encode text to Base64 or decode Base64 back to text, Unicode-safe.",
+ fields: [TA("text", "Your text"), SEL("mode", "Mode", ["Encode", "Decode"])],
+ sample: {text: "Hello SEO Tools!", mode: "Encode"},
+ run: v => {
+   if (!(v.text || "").trim()) throw new Error("Enter some text.");
+   try {
+     const out = v.mode === "Encode"
+       ? btoa(String.fromCharCode(...new TextEncoder().encode(v.text)))
+       : new TextDecoder().decode(Uint8Array.from(atob(v.text.trim()), c => c.charCodeAt(0)));
+     return codeResult(out);
+   } catch (e) { throw new Error("That is not valid Base64 text."); }
+ }},
+
+{id: "text-to-binary", icon: "01", name: "Text to Binary Converter", cat: "Technical",
+ desc: "Convert any text into binary code (0s and 1s).",
+ fields: [T("text", "Your text", "Hi")],
+ sample: {text: "Hi"},
+ run: v => {
+   if (!(v.text || "").trim()) throw new Error("Enter some text.");
+   return codeResult([...new TextEncoder().encode(v.text)]
+     .map(b => b.toString(2).padStart(8, "0")).join(" "));
+ }},
+
+{id: "binary-to-text", icon: "10", name: "Binary to Text Converter", cat: "Technical",
+ desc: "Convert binary code back into readable text.",
+ fields: [TA("text", "Binary code", "01001000 01101001")],
+ sample: {text: "01001000 01101001"},
+ run: v => {
+   const parts = (v.text || "").trim().split(/\s+/).filter(Boolean);
+   if (!parts.length || parts.some(p => !/^[01]{1,8}$/.test(p)))
+     throw new Error("Enter binary groups like 01001000 01101001.");
+   return codeResult(new TextDecoder().decode(
+     Uint8Array.from(parts, p => parseInt(p, 2))));
+ }},
+
+{id: "json-formatter", icon: "🧾", name: "JSON Formatter & Validator", cat: "Technical",
+ desc: "Format, beautify and validate JSON, with clear errors when it is invalid.",
+ fields: [TA("text", "Your JSON")],
+ sample: {text: '{"name":"SEO Tools","tools":52,"free":true}'},
+ run: v => {
+   try {
+     const parsed = JSON.parse(v.text);
+     const pretty = JSON.stringify(parsed, null, 2);
+     return codeResult(pretty, ["✓ Valid JSON"], {name: "formatted.json", content: pretty, type: "application/json"});
+   } catch (e) { throw new Error("Invalid JSON: " + e.message); }
+ }},
+
+{id: "age-calculator", icon: "🎈", name: "Age Calculator", cat: "Calculators",
+ desc: "Calculate exact age in years, months and days from a date of birth.",
+ fields: [T("dob", "Date of birth (YYYY-MM-DD)", "2000-01-15")],
+ sample: {dob: "2000-01-15"},
+ run: v => {
+   const dob = new Date(v.dob);
+   if (isNaN(dob) || dob > new Date()) throw new Error("Enter a valid past date like 2000-01-15.");
+   const now = new Date();
+   let y = now.getFullYear() - dob.getFullYear();
+   let m = now.getMonth() - dob.getMonth();
+   let d = now.getDate() - dob.getDate();
+   if (d < 0) { m--; d += new Date(now.getFullYear(), now.getMonth(), 0).getDate(); }
+   if (m < 0) { y--; m += 12; }
+   const totalDays = Math.floor((now - dob) / 86400000);
+   return jsonResult({years: y, months: m, days: d, total_days: totalDays},
+     stats({age: y + " years " + m + " months " + d + " days",
+       total_days: totalDays, total_weeks: Math.floor(totalDays / 7)}));
+ }},
+
+{id: "percentage-calculator", icon: "％", name: "Percentage Calculator", cat: "Calculators",
+ desc: "Work out percentages, percentage increase and decrease in one place.",
+ fields: [T("a", "First number", "50"), T("b", "Second number", "200")],
+ sample: {a: "50", b: "200"},
+ run: v => {
+   const a = parseFloat(v.a), b = parseFloat(v.b);
+   if (isNaN(a) || isNaN(b) || b === 0) throw new Error("Enter two numbers (second cannot be 0).");
+   const pct = (a / b * 100).toFixed(2);
+   const change = ((b - a) / Math.abs(a || 1) * 100).toFixed(2);
+   return jsonResult({percent_of: pct, change_percent: change},
+     stats({result: a + " is " + pct + "% of " + b,
+       change: a + " → " + b + " is " + change + "%"}));
+ }},
+
+{id: "bmi-calculator", icon: "⚖️", name: "BMI Calculator", cat: "Calculators",
+ desc: "Calculate Body Mass Index from height and weight, with a health category.",
+ fields: [T("height", "Height (cm)", "175"), T("weight", "Weight (kg)", "70")],
+ sample: {height: "175", weight: "70"},
+ run: v => {
+   const h = parseFloat(v.height) / 100, w = parseFloat(v.weight);
+   if (!h || !w) throw new Error("Enter height in cm and weight in kg.");
+   const bmi = w / (h * h);
+   const cat = bmi < 18.5 ? "Underweight" : bmi < 25 ? "Healthy weight"
+     : bmi < 30 ? "Overweight" : "Obese";
+   return jsonResult({bmi: +bmi.toFixed(1), category: cat},
+     stats({bmi: bmi.toFixed(1), category: cat}));
+ }},
+
+{id: "hours-calculator", icon: "⏰", name: "Hours Calculator", cat: "Calculators",
+ desc: "Add up work hours between start and end times, with break time removed.",
+ fields: [T("start", "Start time (HH:MM)", "09:00"), T("end", "End time (HH:MM)", "17:30"),
+   T("break", "Break (minutes)", "30")],
+ sample: {start: "09:00", end: "17:30", break: "30"},
+ run: v => {
+   const parse = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || "");
+     return m ? (+m[1]) * 60 + (+m[2]) : null; };
+   const s = parse(v.start), e = parse(v.end);
+   if (s === null || e === null) throw new Error("Enter times like 09:00 and 17:30.");
+   let mins = e - s; if (mins < 0) mins += 1440;
+   mins -= parseInt(v.break, 10) || 0;
+   if (mins < 0) throw new Error("Break is longer than the shift.");
+   return jsonResult({minutes: mins, hours: +(mins / 60).toFixed(2)},
+     stats({total: Math.floor(mins / 60) + "h " + (mins % 60) + "m",
+       decimal_hours: (mins / 60).toFixed(2)}));
+ }},
+
 ];
 
 /* Export for the Node test-suite; harmless in the browser. */
@@ -778,8 +1181,8 @@ function showHome() {
   current = null;
   $("#toolView").hidden = true;
   $("#home").hidden = false;
-  setMeta("SEO Tools — 26 Free SEO Tools Online (No Sign-Up)",
-    "26 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
+  setMeta("SEO Tools — 52 Free SEO Tools Online (No Sign-Up)",
+    "52 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid(); renderRecent();
   window.scrollTo(0, 0);
 }
@@ -851,6 +1254,8 @@ const CAT_USES = {
   "Content": "Use it while writing articles, essays, product pages and social posts, so your text is the right length and easy to read.",
   "Keywords": "Use it when choosing and checking keywords, so your page targets real searches without repeating words too much.",
   "Meta & Schema": "Use it when adding a new page, so Google and social media show the right title, description, image and rich results.",
+  "Images": "Use it to make images the right size and format for your website, so pages load faster and look sharp on every device.",
+  "Calculators": "Use it for quick, accurate everyday calculations without doing the maths by hand.",
   "Technical": "Use it to keep search engines able to crawl, index and trust your website, and to catch technical problems early."
 };
 function renderToolInfo(t) {
