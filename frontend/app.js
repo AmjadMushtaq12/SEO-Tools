@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v3.9.0 — 108 tools.
+/* SEO Tools frontend v4.0.0 — 108 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -2278,6 +2278,53 @@ function collectValues() {
   return values;
 }
 
+
+/* Instant live results: fast in-browser tools update as the user types,
+   with no loading spinner. Server/file tools still use the Run button. */
+const LIVE_TOOLS = new Set([
+  "case", "slug", "utm", "meta-generator", "og-generator", "schema", "serp",
+  "robots", "sitemap", "url-codec", "html-minifier", "long-tail-keywords",
+  "text-summarizer", "paraphrasing-tool", "small-text-generator",
+  "invisible-character", "citation-generator", "remove-duplicate-lines",
+  "sort-lines", "find-and-replace", "lorem-ipsum-generator",
+  "password-generator", "hash-generator", "base64-codec", "text-to-binary",
+  "binary-to-text", "json-formatter", "age-calculator",
+  "percentage-calculator", "bmi-calculator", "hours-calculator",
+  "fancy-text-generator", "morse-code-converter", "reverse-text",
+  "remove-extra-spaces", "text-repeater", "text-compare",
+  "loan-calculator", "compound-interest-calculator", "discount-calculator",
+  "tip-calculator", "days-between-dates", "unit-converter",
+  "username-generator", "business-name-generator", "hashtag-generator",
+  "color-palette-generator", "uuid-generator", "html-viewer",
+  "css-minifier", "markdown-to-html", "html-entity-encoder",
+  "fake-data-generator", "emoji-picker", "roman-numeral-converter",
+  "number-to-words", "word-frequency-counter", "mac-address-generator",
+  "online-notepad", "plagiarism-checker", "favicon-generator",
+  "qr-code-generator", "what-is-my-browser"
+]);
+let liveTimer = null;
+function scheduleLiveRun() {
+  if (!current || !LIVE_TOOLS.has(current.id)) return;
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(async () => {
+    const values = collectValues();
+    const hasInput = Object.values(values).some(v =>
+      typeof v === "string" ? v.trim() : v);
+    if (!hasInput) { $("#result").innerHTML = ""; return; }
+    try {
+      lastResult = await current.run(values);
+      $("#result").innerHTML = lastResult.html;
+      $("#copyBtn").hidden = !lastResult.text;
+      $("#downloadBtn").hidden = !lastResult.download;
+      $("#exportBtn").hidden = !lastResult.raw;
+    } catch (e) {
+      /* incomplete input while typing: stay quiet, no error, no spinner */
+      $("#result").innerHTML =
+        '<p class="muted">Keep typing — results appear here instantly.</p>';
+    }
+  }, 250);
+}
+
 function renderFields(values = {}) {
   const visible = current.fields.filter(f => !f.showIf ||
     f.showIf.values.includes(values[f.showIf.k] ??
@@ -2293,6 +2340,8 @@ function renderFields(values = {}) {
     };
     updateCount();
     el.addEventListener("input", updateCount);
+    el.addEventListener("input", scheduleLiveRun);
+    el.addEventListener("change", scheduleLiveRun);
     if (current.fields.some(x => x.showIf && x.showIf.k === f.k))
       el.addEventListener("change", () => renderFields(collectValues()));
     el.addEventListener("keydown", event => {
@@ -2440,8 +2489,10 @@ async function runCurrent() {
   const button = $("#runBtn");
   button.disabled = true;
   button.textContent = "Running…";
-  $("#result").innerHTML =
-    '<p><span class="spinner"></span>Running — live checks can take a few seconds…</p>';
+  const spinnerTimer = setTimeout(() => {
+    $("#result").innerHTML =
+      '<p><span class="spinner"></span>Running — live checks can take a few seconds…</p>';
+  }, 500);
   try {
     lastResult = await current.run(collectValues());
     $("#result").innerHTML = lastResult.html;
@@ -2456,6 +2507,7 @@ async function runCurrent() {
       first.addEventListener("input", () => first.classList.remove("field-error"), {once: true}); }
     $("#copyBtn").hidden = $("#downloadBtn").hidden = $("#exportBtn").hidden = true;
   } finally {
+    clearTimeout(spinnerTimer);
     button.disabled = false;
     button.textContent = "Run tool";
   }
