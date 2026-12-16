@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v3.7.0 — 26 tools.
+/* SEO Tools frontend v3.8.0 — 108 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -200,7 +200,7 @@ const SAMPLE_TEXT = "Search engine optimisation helps your website appear " +
   "keywords, fast pages and quality backlinks. When people search for " +
   "your products or services, strong SEO brings free, targeted traffic " +
   "to your website every day. Start with keyword research, write helpful " +
-  "content for real people, and optimise your titles and meta descriptions.";
+  "content for real people, and optimize your titles and meta descriptions.";
 
 const TOOLS = [
 {id: "website-audit", icon: "🩺", name: "Website SEO Audit", cat: "Analysis",
@@ -578,7 +578,7 @@ const TOOLS = [
      text: out, raw: {result: out, saved_percent: saved},
      download: {name: "minified.html", content: out, type: "text/html"}}; }},
 
-{id: "image-compressor", icon: "🖼️", name: "Image Compressor", cat: "Content",
+{id: "image-compressor", icon: "🖼️", name: "Image Compressor", cat: "Images",
  desc: "Compress and resize JPG/PNG/WebP in your browser. Nothing is uploaded.",
  fields: [{k: "file", label: "Choose image", type: "file"},
    SEL("format", "Output format", ["image/jpeg", "image/webp", "image/png"]),
@@ -1985,7 +1985,7 @@ const TOOLS = [
  }},
 
 {id: "number-to-words", icon: "🔢", name: "Number to Words Converter", cat: "Calculators",
- desc: "Convert numbers into English words for cheques, invoices and documents.",
+ desc: "Convert numbers into English words for checks, invoices and documents.",
  fields: [T("value", "Number", "1234567")],
  sample: {value: "1234567"},
  run: v => {
@@ -2161,6 +2161,7 @@ function renderNav() {
   $("#catNav").querySelectorAll("button").forEach(btn =>
     btn.addEventListener("click", () => {
       activeCat = btn.dataset.cat;
+      $("#search").value = "";
       if (location.hash !== "#/" && location.hash !== "") location.hash = "#/";
       showHome();
     }));
@@ -2168,6 +2169,10 @@ function renderNav() {
 
 function renderGrid() {
   const q = ($("#search").value || "").toLowerCase();
+  const filtering = q || activeCat !== "All";
+  const seo = document.querySelector("#home .seo-content");
+  if (seo) seo.hidden = !!filtering;
+  if (filtering) $("#recentWrap").hidden = true; else renderRecent();
   const list = TOOLS.filter(t =>
     (activeCat === "All" || t.cat === activeCat ||
      (activeCat === "★ Favorites" && favorites.includes(t.id))) &&
@@ -2175,12 +2180,14 @@ function renderGrid() {
   $("#grid").innerHTML = list.length ? list.map(t =>
     `<div class="card">
        <button type="button" class="star ${favorites.includes(t.id) ? "on" : ""}"
-         data-fav="${t.id}" aria-label="Favourite ${esc(t.name)}">★</button>
+         data-fav="${t.id}" aria-label="Favorite ${esc(t.name)}">★</button>
        <a class="card-link" href="#/tool/${t.id}" aria-label="Open ${esc(t.name)}">
        <div class="icon" aria-hidden="true">${t.icon}</div><h3>${esc(t.name)}</h3>
        <p>${esc(t.desc)}</p><span class="tag">${esc(t.cat)}</span></a></div>`).join("")
-    : "<p>No tools match. Try another search" +
-      (activeCat === "★ Favorites" ? " — tap ★ on a tool to favourite it." : ".") + "</p>";
+    : `<p>No tools match${q ? ` “${esc(q)}”` : ""}${activeCat !== "All" ? ` in ${esc(activeCat)}` : ""}. ` +
+      (activeCat === "★ Favorites" && !q
+        ? "Tap ★ on any tool to save it here."
+        : 'Try another search, or <a href="#/" onclick="document.querySelector(\'#search\').value=\'\';return true">clear the search</a>.') + "</p>";
   $("#grid").querySelectorAll("[data-fav]").forEach(btn =>
     btn.addEventListener("click", event => {
       event.preventDefault(); event.stopPropagation();
@@ -2190,8 +2197,11 @@ function renderGrid() {
       store.set("seo_favs", favorites);
       renderGrid();
     }));
-  $("#favHint").textContent = favorites.length
-    ? `★ ${favorites.length} favourite${favorites.length > 1 ? "s" : ""} saved on this device`
+  if (filtering && list.length)
+    $("#favHint").textContent = list.length + (list.length === 1 ? " tool" : " tools") +
+      (q ? ` matching “${q}”` : ` in ${activeCat}`);
+  else $("#favHint").textContent = favorites.length
+    ? `★ ${favorites.length} favorite${favorites.length > 1 ? "s" : ""} saved on this device`
     : "Tip: tap ★ on any tool to save it under Favorites.";
 }
 
@@ -2306,7 +2316,7 @@ function renderToolInfo(t) {
     `<h2>What is the ${esc(t.name)} used for?</h2>
      <p>${esc(t.desc)} ${esc(CAT_USES[t.cat] || "")}</p>
      <h2>How to use the ${esc(t.name)}</h2>
-     <ol><li>Enter your text, keyword or website URL above — or tap “Load example”.</li>
+     <ol><li>Enter your text, keyword or website URL above${t.sample ? " — or tap “Load example”" : ""}.</li>
      <li>Tap “Run tool” and read your result instantly.</li>
      <li>Copy the result, download it, or export it as JSON to keep or share.</li></ol>
      <h2>Frequently asked questions</h2>
