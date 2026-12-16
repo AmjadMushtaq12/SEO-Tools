@@ -359,3 +359,5 @@ body.dark .icon-btn{border-color:#2E4176;color:#fff;background:transparent}
 .card h3{font-size:18px;letter-spacing:-.02em}
 .section-title{font-size:26px;font-weight:900;letter-spacing:-.03em;color:var(--ink)}
 main{max-width:1180px}
+
+body.dark .start-pill{color:#151D38!important}
