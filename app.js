@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v5.1.0 — 141 tools.
+/* SEO Tools frontend v5.1.1 — 141 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -2919,8 +2919,6 @@ if ("serviceWorker" in navigator &&
      location.hostname === "127.0.0.1")) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
-}
-
 /* ===== Accounts (saved in this browser) ===== */
 let authMode = "signup";
 async function hashPass(text) {
@@ -2963,7 +2961,7 @@ function openAuth(mode) {
 }
 function closeAuth() { $("#authModal").hidden = true; }
 function authFail(msg) { const e = $("#authError"); e.textContent = msg; e.hidden = false; }
-document.addEventListener("DOMContentLoaded", () => {
+function initAuth() {
   renderAuth();
   $("#authClose").addEventListener("click", closeAuth);
   $("#authModal").addEventListener("click", e => { if (e.target.id === "authModal") closeAuth(); });
@@ -2992,4 +2990,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     closeAuth(); renderAuth();
   });
-});
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initAuth);
+else initAuth();
+}
