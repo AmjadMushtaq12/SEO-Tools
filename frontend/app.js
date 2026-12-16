@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v3.6.0 — 26 tools.
+/* SEO Tools frontend v3.7.0 — 26 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -2089,6 +2089,25 @@ const TOOLS = [
      text: sentences.join("\n"),
      raw: {sentences: sentences.length, similarity_percent: similarity}};
  }},
+{id: "image-to-text", icon: "🔤", name: "Image to Text Converter (OCR)", cat: "Images",
+ desc: "Extract text from images, screenshots and photos using OCR, in English or Arabic. Images stay in your browser.",
+ fields: [{k: "file", label: "Choose image with text", type: "file"},
+   SEL("lang", "Text language", ["English", "Arabic", "English + Arabic"])],
+ sample: null,
+ run: async v => {
+   if (!v.file) throw new Error("Choose an image first.");
+   if (!v.file.type.startsWith("image/")) throw new Error("That file is not an image.");
+   if (!window.Tesseract)
+     await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js");
+   const lang = {"English": "eng", "Arabic": "ara", "English + Arabic": "eng+ara"}[v.lang];
+   const {data} = await window.Tesseract.recognize(v.file, lang);
+   const text = (data.text || "").trim();
+   if (!text) throw new Error("No text found in that image. Try a clearer, larger image.");
+   const words = text.split(/\s+/).length;
+   return codeResult(text,
+     [`Extracted ${words} words. OCR confidence: ${Math.round(data.confidence || 0)}%.`],
+     {name: "extracted-text.txt", content: text});
+ }},
 ];
 
 /* Export for the Node test-suite; harmless in the browser. */
@@ -2203,8 +2222,8 @@ function showHome() {
   current = null;
   $("#toolView").hidden = true;
   $("#home").hidden = false;
-  setMeta("SEO Tools — 107 Free SEO Tools Online (No Sign-Up)",
-    "107 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
+  setMeta("SEO Tools — 108 Free SEO Tools Online (No Sign-Up)",
+    "108 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid(); renderRecent();
   window.scrollTo(0, 0);
 }
