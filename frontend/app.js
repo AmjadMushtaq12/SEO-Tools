@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v3.0.1 — 26 tools.
+/* SEO Tools frontend v3.1.0 — 26 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -105,6 +105,50 @@ function resizeImage(v, convertOnly) {
     img.src = url;
   });
 }
+
+
+/* PDF helpers: libraries load on demand from CDN; files stay in the browser. */
+const loadScript = src => new Promise((resolve, reject) => {
+  const s = document.createElement("script");
+  s.src = src; s.onload = resolve;
+  s.onerror = () => reject(new Error("Could not load the PDF library — check your connection and try again."));
+  document.head.appendChild(s);
+});
+async function loadPdfLib() {
+  if (!window.PDFLib)
+    await loadScript("https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js");
+  return window.PDFLib;
+}
+async function loadPdfJs() {
+  if (!window.pdfjsLib) {
+    await loadScript("https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js");
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+  }
+  return window.pdfjsLib;
+}
+async function loadPdf(file) {
+  if (!file) throw new Error("Choose a PDF file first.");
+  const {PDFDocument} = await loadPdfLib();
+  try { return await PDFDocument.load(await file.arrayBuffer()); }
+  catch (e) { throw new Error("Could not read that PDF — it may be password-protected or damaged."); }
+}
+function parsePageRange(text, total) {
+  const keep = [];
+  String(text || "").split(",").forEach(part => {
+    const m = part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+    if (!m) return;
+    const a = parseInt(m[1], 10), b = m[2] ? parseInt(m[2], 10) : a;
+    for (let i = Math.min(a, b); i <= Math.max(a, b); i++)
+      if (i >= 1 && i <= total && !keep.includes(i - 1)) keep.push(i - 1);
+  });
+  return keep.sort((a, b) => a - b);
+}
+const pdfResult = (bytes, name, message) => {
+  const blob = new Blob([bytes], {type: "application/pdf"});
+  return {html: `<p>✅ ${esc(message)}</p><p>Tap <b>Download</b> below to save <b>${esc(name)}</b> (${(blob.size/1024).toFixed(1)} KB).</p>`,
+    text: name, raw: {file: name, bytes: blob.size}, download: {name, blob}};
+};
 
 const lengthWarnings = (title, description) => {
   const w = [];
@@ -1067,6 +1111,160 @@ const TOOLS = [
        decimal_hours: (mins / 60).toFixed(2)}));
  }},
 
+{id: "merge-pdf", icon: "📑", name: "Merge PDF", cat: "PDF",
+ desc: "Combine two or more PDF files into one PDF, in your browser. Files are never uploaded.",
+ fields: [{k: "files", label: "Choose PDF files (2 or more)", type: "file", accept: "application/pdf", multiple: true}],
+ sample: null,
+ run: async v => {
+   const files = v.files || [];
+   if (files.length < 2) throw new Error("Choose at least 2 PDF files.");
+   const {PDFDocument} = await loadPdfLib();
+   const out = await PDFDocument.create();
+   for (const f of files) {
+     const src = await PDFDocument.load(await f.arrayBuffer());
+     (await out.copyPages(src, src.getPageIndices())).forEach(p => out.addPage(p));
+   }
+   return pdfResult(await out.save(), "merged.pdf",
+     `Merged ${files.length} files into ${out.getPageCount()} pages.`);
+ }},
+
+{id: "split-pdf", icon: "✂️", name: "Split PDF / Extract Pages", cat: "PDF",
+ desc: "Extract selected pages from a PDF into a new file, in your browser. Nothing is uploaded.",
+ fields: [{k: "file", label: "Choose PDF file", type: "file", accept: "application/pdf"},
+   T("pages", "Pages to keep (e.g. 1-3, 5)", "1-3")],
+ sample: null,
+ run: async v => {
+   const src = await loadPdf(v.file);
+   const total = src.getPageCount();
+   const keep = parsePageRange(v.pages, total);
+   if (!keep.length) throw new Error(`Enter pages between 1 and ${total}, e.g. 1-3, 5.`);
+   const {PDFDocument} = await loadPdfLib();
+   const out = await PDFDocument.create();
+   (await out.copyPages(src, keep)).forEach(p => out.addPage(p));
+   return pdfResult(await out.save(), "extracted-pages.pdf",
+     `Extracted ${keep.length} of ${total} pages.`);
+ }},
+
+{id: "rotate-pdf", icon: "🔃", name: "Rotate PDF", cat: "PDF",
+ desc: "Rotate every page of a PDF by 90, 180 or 270 degrees, in your browser.",
+ fields: [{k: "file", label: "Choose PDF file", type: "file", accept: "application/pdf"},
+   SEL("angle", "Rotate by", ["90", "180", "270"])],
+ sample: null,
+ run: async v => {
+   const {degrees} = await loadPdfLib();
+   const doc = await loadPdf(v.file);
+   doc.getPages().forEach(p => p.setRotation(degrees((p.getRotation().angle + parseInt(v.angle, 10)) % 360)));
+   return pdfResult(await doc.save(), "rotated.pdf",
+     `Rotated ${doc.getPageCount()} page(s) by ${v.angle}°.`);
+ }},
+
+{id: "compress-pdf", icon: "🗜️", name: "Compress PDF", cat: "PDF",
+ desc: "Reduce PDF file size by re-saving with compressed structure, in your browser.",
+ fields: [{k: "file", label: "Choose PDF file", type: "file", accept: "application/pdf"}],
+ sample: null,
+ run: async v => {
+   const doc = await loadPdf(v.file);
+   const bytes = await doc.save({useObjectStreams: true});
+   const before = v.file.size, after = bytes.length;
+   const pct = before ? Math.max(0, Math.round((1 - after / before) * 100)) : 0;
+   return pdfResult(bytes, "compressed.pdf",
+     `Size: ${(before/1024).toFixed(1)} KB → ${(after/1024).toFixed(1)} KB (${pct}% smaller).` +
+     (pct === 0 ? " This PDF was already well compressed." : ""));
+ }},
+
+{id: "jpg-to-pdf", icon: "🖼️", name: "JPG to PDF", cat: "PDF",
+ desc: "Convert JPG or PNG images into a PDF, one image per page, in your browser.",
+ fields: [{k: "files", label: "Choose images (JPG or PNG)", type: "file", accept: "image/jpeg,image/png", multiple: true}],
+ sample: null,
+ run: async v => {
+   const files = v.files || [];
+   if (!files.length) throw new Error("Choose at least one JPG or PNG image.");
+   const {PDFDocument} = await loadPdfLib();
+   const doc = await PDFDocument.create();
+   for (const f of files) {
+     const bytes = await f.arrayBuffer();
+     const img = f.type === "image/png" ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+     const page = doc.addPage([img.width, img.height]);
+     page.drawImage(img, {x: 0, y: 0, width: img.width, height: img.height});
+   }
+   return pdfResult(await doc.save(), "images.pdf",
+     `Created a ${doc.getPageCount()}-page PDF from ${files.length} image(s).`);
+ }},
+
+{id: "pdf-to-jpg", icon: "📸", name: "PDF to JPG", cat: "PDF",
+ desc: "Convert the first page of a PDF into a JPG image, in your browser.",
+ fields: [{k: "file", label: "Choose PDF file", type: "file", accept: "application/pdf"},
+   T("page", "Page number", "1")],
+ sample: null,
+ run: async v => {
+   if (!v.file) throw new Error("Choose a PDF file first.");
+   const pdfjs = await loadPdfJs();
+   const doc = await pdfjs.getDocument({data: await v.file.arrayBuffer()}).promise;
+   const n = Math.min(Math.max(1, parseInt(v.page, 10) || 1), doc.numPages);
+   const page = await doc.getPage(n);
+   const viewport = page.getViewport({scale: 2});
+   const canvas = document.createElement("canvas");
+   canvas.width = viewport.width; canvas.height = viewport.height;
+   await page.render({canvasContext: canvas.getContext("2d"), viewport}).promise;
+   return new Promise((resolve, reject) => canvas.toBlob(blob => blob
+     ? resolve({html: `<img class="preview-img" alt="PDF page preview" src="${URL.createObjectURL(blob)}"><p>Page ${n} of ${doc.numPages} converted — tap Download.</p>`,
+         text: "page-" + n + ".jpg", raw: {page: n, pages: doc.numPages},
+         download: {name: "pdf-page-" + n + ".jpg", blob}})
+     : reject(new Error("Could not convert that page.")), "image/jpeg", 0.92));
+ }},
+
+{id: "pdf-to-text", icon: "📝", name: "PDF to Text", cat: "PDF",
+ desc: "Extract all text from a PDF file, in your browser. Files are never uploaded.",
+ fields: [{k: "file", label: "Choose PDF file", type: "file", accept: "application/pdf"}],
+ sample: null,
+ run: async v => {
+   if (!v.file) throw new Error("Choose a PDF file first.");
+   const pdfjs = await loadPdfJs();
+   const doc = await pdfjs.getDocument({data: await v.file.arrayBuffer()}).promise;
+   const parts = [];
+   for (let i = 1; i <= doc.numPages; i++) {
+     const tc = await (await doc.getPage(i)).getTextContent();
+     parts.push(tc.items.map(it => it.str).join(" "));
+   }
+   const text = parts.join("\n\n").trim();
+   if (!text) throw new Error("No text found — this PDF may be scanned images (needs OCR).");
+   return codeResult(text, [`Extracted text from ${doc.numPages} page(s).`],
+     {name: "extracted-text.txt", content: text});
+ }},
+
+{id: "text-to-pdf", icon: "📄", name: "Text to PDF", cat: "PDF",
+ desc: "Turn typed or pasted text into a clean, downloadable PDF document.",
+ fields: [T("title", "Document title", "My Document"), TA("text", "Your text")],
+ sample: {title: "My Document", text: SAMPLE_TEXT},
+ run: async v => {
+   if (!(v.text || "").trim()) throw new Error("Enter some text.");
+   const {PDFDocument, StandardFonts, rgb} = await loadPdfLib();
+   const doc = await PDFDocument.create();
+   const font = await doc.embedFont(StandardFonts.Helvetica);
+   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+   const wrap = (text, f, size, max) => {
+     const lines = [];
+     text.split("\n").forEach(par => {
+       let line = "";
+       par.split(/\s+/).forEach(w => {
+         if (f.widthOfTextAtSize(line + " " + w, size) > max && line) { lines.push(line); line = w; }
+         else line = line ? line + " " + w : w;
+       });
+       lines.push(line);
+     });
+     return lines;
+   };
+   let page = doc.addPage([595, 842]), y = 790;
+   if (v.title) { page.drawText(v.title.slice(0, 80), {x: 50, y, size: 20, font: bold, color: rgb(0.07, 0.1, 0.2)}); y -= 36; }
+   for (const line of wrap(v.text, font, 12, 495)) {
+     if (y < 60) { page = doc.addPage([595, 842]); y = 790; }
+     if (line) page.drawText(line.replace(/[^\x20-\x7E]/g, ""), {x: 50, y, size: 12, font});
+     y -= 18;
+   }
+   return pdfResult(await doc.save(), "document.pdf",
+     `Created a ${doc.getPageCount()}-page PDF.`);
+ }},
+
 ];
 
 /* Export for the Node test-suite; harmless in the browser. */
@@ -1181,8 +1379,8 @@ function showHome() {
   current = null;
   $("#toolView").hidden = true;
   $("#home").hidden = false;
-  setMeta("SEO Tools — 52 Free SEO Tools Online (No Sign-Up)",
-    "52 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
+  setMeta("SEO Tools — 60 Free SEO Tools Online (No Sign-Up)",
+    "60 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid(); renderRecent();
   window.scrollTo(0, 0);
 }
@@ -1203,7 +1401,7 @@ function fieldHtml(f, value) {
         .join("")}</select>`;
   if (f.type === "file")
     return `<label for="${id}">${esc(f.label)}</label>
-      <input type="file" id="${id}" accept="image/*">`;
+      <input type="file" id="${id}" accept="${esc(f.accept || "image/*")}"${f.multiple ? " multiple" : ""}>`;
   if (f.type === "range")
     return `<label for="${id}">${esc(f.label)}${count}</label>
       <input type="range" id="${id}" min="${f.min}" max="${f.max}"
@@ -1218,7 +1416,7 @@ function collectValues() {
   current.fields.forEach(f => {
     const el = document.getElementById("f_" + f.k);
     if (!el) { values[f.k] = ""; return; }
-    values[f.k] = f.type === "file" ? (el.files[0] || null)
+    values[f.k] = f.type === "file" ? (f.multiple ? [...el.files] : (el.files[0] || null))
       : f.type === "checkbox" ? el.checked : el.value.trim();
   });
   return values;
@@ -1255,6 +1453,7 @@ const CAT_USES = {
   "Keywords": "Use it when choosing and checking keywords, so your page targets real searches without repeating words too much.",
   "Meta & Schema": "Use it when adding a new page, so Google and social media show the right title, description, image and rich results.",
   "Images": "Use it to make images the right size and format for your website, so pages load faster and look sharp on every device.",
+  "PDF": "Use it to work with PDF files quickly and privately — everything happens in your browser, so your documents are never uploaded to a server.",
   "Calculators": "Use it for quick, accurate everyday calculations without doing the maths by hand.",
   "Technical": "Use it to keep search engines able to crawl, index and trust your website, and to catch technical problems early."
 };
