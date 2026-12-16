@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v3.4.0 — 26 tools.
+/* SEO Tools frontend v3.5.0 — 26 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -1851,6 +1851,201 @@ const TOOLS = [
        hreflang_tags: (r.hreflang || []).length, language: r.lang || "—"}) +
      ((r.hreflang || []).length ? "<h3>Hreflang</h3>" + pre(JSON.stringify(r.hreflang, null, 2)) : ""));
  }},
+{id: "html-viewer", icon: "👁️", name: "HTML Viewer / Previewer", cat: "Technical",
+ desc: "Paste HTML code and preview how it renders, safely in a sandboxed frame.",
+ fields: [TA("html", "Your HTML code")],
+ sample: {html: "<h1>Hello!</h1><p>This is <b>bold</b> text with a <a href='#'>link</a>.</p>"},
+ run: v => {
+   if (!(v.html || "").trim()) throw new Error("Paste some HTML code.");
+   const srcdoc = esc(v.html);
+   return {html: `<iframe title="HTML preview" sandbox="" srcdoc="${srcdoc}" style="width:100%;height:320px;border:1px solid var(--border);border-radius:12px;background:#fff"></iframe>`,
+     text: v.html, raw: {bytes: v.html.length},
+     download: {name: "preview.html", content: v.html, type: "text/html"}};
+ }},
+
+{id: "css-minifier", icon: "🎛️", name: "CSS Minifier", cat: "Technical",
+ desc: "Minify CSS by removing comments, spaces and line breaks to speed up your site.",
+ fields: [TA("css", "Your CSS code")],
+ sample: {css: "body {\n  margin: 0;\n  /* main styles */\n  color: #333333;\n}\n\nh1 { font-size: 32px; }"},
+ run: v => {
+   if (!(v.css || "").trim()) throw new Error("Paste some CSS code.");
+   const out = v.css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ")
+     .replace(/\s*([{}:;,>])\s*/g, "$1").replace(/;}/g, "}").trim();
+   const saved = Math.max(0, Math.round((1 - out.length / v.css.length) * 100));
+   return codeResult(out, [`Saved ${saved}% (${v.css.length} → ${out.length} characters).`],
+     {name: "style.min.css", content: out, type: "text/css"});
+ }},
+
+{id: "markdown-to-html", icon: "⬇️", name: "Markdown to HTML Converter", cat: "Technical",
+ desc: "Convert Markdown headings, bold, links and lists into clean HTML code.",
+ fields: [TA("text", "Your Markdown")],
+ sample: {text: "# Hello\n\nThis is **bold** and *italic* text.\n\n- First item\n- Second item\n\n[Visit site](https://example.com)"},
+ run: v => {
+   if (!(v.text || "").trim()) throw new Error("Enter some Markdown.");
+   const inline = s => esc(s)
+     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+     .replace(/\*([^*]+)\*/g, "<em>$1</em>")
+     .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>');
+   const out = [], lines = v.text.split("\n");
+   let inList = false;
+   lines.forEach(line => {
+     const h = line.match(/^(#{1,6})\s+(.*)/), li = line.match(/^[-*]\s+(.*)/);
+     if (li) { if (!inList) { out.push("<ul>"); inList = true; } out.push("<li>" + inline(li[1]) + "</li>"); return; }
+     if (inList) { out.push("</ul>"); inList = false; }
+     if (h) out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`);
+     else if (line.trim()) out.push("<p>" + inline(line) + "</p>");
+   });
+   if (inList) out.push("</ul>");
+   const html = out.join("\n");
+   return codeResult(html, [], {name: "converted.html", content: html, type: "text/html"});
+ }},
+
+{id: "html-entity-encoder", icon: "🔡", name: "HTML Entity Encoder / Decoder", cat: "Technical",
+ desc: "Encode special characters to HTML entities, or decode entities back to text.",
+ fields: [TA("text", "Your text"), SEL("mode", "Mode", ["Encode", "Decode"])],
+ sample: {text: '<p>Hello & "world"</p>', mode: "Encode"},
+ run: v => {
+   if (!(v.text || "").trim()) throw new Error("Enter some text.");
+   if (v.mode === "Encode")
+     return codeResult(v.text.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+       .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"));
+   const el = document.createElement("textarea");
+   el.innerHTML = v.text;
+   return codeResult(el.value);
+ }},
+
+{id: "text-to-speech", icon: "🔊", name: "Text to Speech", cat: "Content",
+ desc: "Listen to any text read aloud in your browser, with speed control.",
+ fields: [TA("text", "Text to read aloud"), SEL("speed", "Speed", ["0.75", "1", "1.25", "1.5"])],
+ sample: {text: "Hello! Welcome to our free SEO tools website.", speed: "1"},
+ run: v => {
+   if (!(v.text || "").trim()) throw new Error("Enter text to read.");
+   if (!("speechSynthesis" in window)) throw new Error("Your browser does not support text to speech.");
+   speechSynthesis.cancel();
+   const u = new SpeechSynthesisUtterance(v.text.slice(0, 1000));
+   u.rate = parseFloat(v.speed);
+   speechSynthesis.speak(u);
+   return {html: "<p>🔊 Reading your text aloud now. Run the tool again to replay.</p>",
+     text: v.text, raw: {characters: v.text.length}};
+ }},
+
+{id: "fake-data-generator", icon: "🎭", name: "Fake Name & Data Generator", cat: "Content",
+ desc: "Generate fake names, emails and phone numbers for testing forms and apps.",
+ fields: [SEL("count", "How many people?", ["1", "5", "10"])],
+ sample: {count: "5"},
+ run: v => {
+   const first = ["James", "Mary", "Ahmed", "Fatima", "John", "Sara", "Ali", "Emma", "Omar", "Layla", "David", "Noor"];
+   const last = ["Smith", "Khan", "Johnson", "Ali", "Brown", "Hassan", "Wilson", "Ibrahim", "Taylor", "Ahmed"];
+   const rnd = a => a[Math.floor(Math.random() * a.length)];
+   const people = Array.from({length: parseInt(v.count, 10)}, () => {
+     const f = rnd(first), l = rnd(last);
+     return {name: f + " " + l,
+       email: (f + "." + l + Math.floor(Math.random() * 90 + 10)).toLowerCase() + "@example.com",
+       phone: "+1-555-" + String(Math.floor(Math.random() * 900 + 100)) + "-" + String(Math.floor(Math.random() * 9000 + 1000))};
+   });
+   const text = people.map(p => `${p.name}\n${p.email}\n${p.phone}`).join("\n\n");
+   return {html: pre(text), text, raw: {people},
+     download: {name: "fake-data.txt", content: text}};
+ }},
+
+{id: "emoji-picker", icon: "😀", name: "Emoji Copy & Paste Picker", cat: "Content",
+ desc: "Browse popular emojis by category and copy them for posts, bios and messages.",
+ fields: [SEL("cat", "Category", ["Smileys", "Hearts & Symbols", "Business", "Social Media", "Nature"])],
+ sample: {cat: "Smileys"},
+ run: v => {
+   const sets = {"Smileys": "😀 😁 😂 🤣 😊 😍 😘 😎 🤔 😴 😭 😡 🥳 🤩 😇 🙃 😉 😌",
+     "Hearts & Symbols": "❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💯 ✨ ⭐ 🔥 ✅ ❌ ⚠️ 💡 🎯 🚀",
+     "Business": "💼 📈 📊 💰 💳 🏦 📱 💻 🖥️ 📧 📅 🤝 🏆 🎯 📦 🛒 🏪",
+     "Social Media": "📸 🎥 🎬 👍 👎 👏 🙏 💬 🔔 📣 #️⃣ @️⃣ 🔗 ▶️ ⏸️ 🎵 🎧",
+     "Nature": "🌍 🌙 ☀️ ⭐ 🌈 🌧️ ❄️ 🌸 🌴 🐝 🦋 🐶 🐱 🦁 🐘 🌊 🔥"};
+   const emojis = sets[v.cat];
+   return {html: `<p style="font-size:2rem;line-height:1.8">${esc(emojis)}</p><p class="muted">Tap Copy result, then paste anywhere.</p>`,
+     text: emojis, raw: {category: v.cat}};
+ }},
+
+{id: "roman-numeral-converter", icon: "🏛️", name: "Roman Numeral Converter", cat: "Calculators",
+ desc: "Convert numbers to Roman numerals, or Roman numerals back to numbers.",
+ fields: [T("value", "Number or Roman numeral", "2026"), SEL("mode", "Mode", ["Number to Roman", "Roman to Number"])],
+ sample: {value: "2026", mode: "Number to Roman"},
+ run: v => {
+   const table = [[1000,"M"],[900,"CM"],[500,"D"],[400,"CD"],[100,"C"],[90,"XC"],[50,"L"],[40,"XL"],[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]];
+   if (v.mode === "Number to Roman") {
+     let n = parseInt(v.value, 10);
+     if (!n || n < 1 || n > 3999) throw new Error("Enter a number between 1 and 3999.");
+     let out = "";
+     table.forEach(([val, sym]) => { while (n >= val) { out += sym; n -= val; } });
+     return codeResult(out);
+   }
+   const s = (v.value || "").trim().toUpperCase();
+   if (!/^[MDCLXVI]+$/.test(s)) throw new Error("Enter a Roman numeral like MMXXVI.");
+   const vals = {I:1,V:5,X:10,L:50,C:100,D:500,M:1000};
+   let total = 0;
+   [...s].forEach((c, i) => { total += vals[c] < (vals[s[i + 1]] || 0) ? -vals[c] : vals[c]; });
+   return codeResult(String(total));
+ }},
+
+{id: "number-to-words", icon: "🔢", name: "Number to Words Converter", cat: "Calculators",
+ desc: "Convert numbers into English words for cheques, invoices and documents.",
+ fields: [T("value", "Number", "1234567")],
+ sample: {value: "1234567"},
+ run: v => {
+   let n = parseInt(String(v.value).replace(/[^0-9]/g, ""), 10);
+   if (isNaN(n)) throw new Error("Enter a number.");
+   if (n === 0) return codeResult("Zero");
+   const ones = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+     "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+   const tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+   const under1000 = x => (x >= 100 ? ones[Math.floor(x / 100)] + " Hundred" + (x % 100 ? " " : "") : "") +
+     (x % 100 >= 20 ? tens[Math.floor(x % 100 / 10)] + (x % 10 ? "-" + ones[x % 10] : "") : ones[x % 100]);
+   const scales = [[1e9, "Billion"], [1e6, "Million"], [1e3, "Thousand"]];
+   const parts = [];
+   scales.forEach(([val, name]) => {
+     if (n >= val) { parts.push(under1000(Math.floor(n / val)) + " " + name); n %= val; }
+   });
+   if (n) parts.push(under1000(n));
+   return codeResult(parts.join(" "));
+ }},
+
+{id: "word-frequency-counter", icon: "📊", name: "Word Frequency Counter", cat: "Content",
+ desc: "Count how often every word appears in your text, ranked most frequent first.",
+ fields: [TA("text", "Your text")],
+ sample: {text: SAMPLE_TEXT},
+ run: v => {
+   const words = (v.text || "").toLowerCase().match(/[a-z0-9']+/g) || [];
+   if (!words.length) throw new Error("Enter some text.");
+   const freq = {};
+   words.forEach(w => freq[w] = (freq[w] || 0) + 1);
+   const sorted = Object.entries(freq).sort((a, b) => b[1] - a[1]);
+   const text = sorted.map(([w, c]) => `${w}: ${c} (${(c / words.length * 100).toFixed(1)}%)`).join("\n");
+   return {html: stats({total_words: words.length, unique_words: sorted.length}) + pre(text),
+     text, raw: {total: words.length, unique: sorted.length},
+     download: {name: "word-frequency.txt", content: text}};
+ }},
+
+{id: "mac-address-generator", icon: "🖧", name: "MAC Address Generator", cat: "Technical",
+ desc: "Generate random MAC addresses for network testing and development.",
+ fields: [SEL("count", "How many?", ["1", "5", "10", "50"]), SEL("sep", "Separator", ["Colon (:)", "Hyphen (-)"])],
+ sample: {count: "5", sep: "Colon (:)"},
+ run: v => {
+   const sep = v.sep.startsWith("Colon") ? ":" : "-";
+   const make = () => [...crypto.getRandomValues(new Uint8Array(6))]
+     .map((b, i) => (i === 0 ? (b & 0xFE) | 0x02 : b).toString(16).padStart(2, "0").toUpperCase())
+     .join(sep);
+   const out = Array.from({length: parseInt(v.count, 10)}, make).join("\n");
+   return codeResult(out, [], {name: "mac-addresses.txt", content: out});
+ }},
+
+{id: "online-notepad", icon: "🗒️", name: "Online Notepad", cat: "Content",
+ desc: "Write notes online with live word count, then download as a text file.",
+ fields: [T("title", "Note title", "My note"), TA("text", "Write your note here…")],
+ sample: {title: "My note", text: "Ideas:\n- Write a blog post\n- Check SEO tools\n- Share on social media"},
+ run: v => {
+   if (!(v.text || "").trim()) throw new Error("Write something first.");
+   const words = (v.text.match(/\S+/g) || []).length;
+   const content = (v.title ? v.title + "\n\n" : "") + v.text;
+   return codeResult(content, [`${words} words, ${v.text.length} characters.`],
+     {name: ((v.title || "note").toLowerCase().replace(/[^a-z0-9]+/g, "-") || "note") + ".txt", content});
+ }},
 ];
 
 /* Export for the Node test-suite; harmless in the browser. */
@@ -1965,8 +2160,8 @@ function showHome() {
   current = null;
   $("#toolView").hidden = true;
   $("#home").hidden = false;
-  setMeta("SEO Tools — 94 Free SEO Tools Online (No Sign-Up)",
-    "94 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
+  setMeta("SEO Tools — 106 Free SEO Tools Online (No Sign-Up)",
+    "106 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid(); renderRecent();
   window.scrollTo(0, 0);
 }
