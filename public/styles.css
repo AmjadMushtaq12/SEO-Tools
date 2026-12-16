@@ -267,3 +267,27 @@ button.primary,.btn-primary{background:linear-gradient(120deg,#FFD34D,#FFBE0B)!i
 footer{background:linear-gradient(160deg,#1D2850,#151D38 55%,#0E152E);color:#A9B6D3}
 footer a{color:#EAF4FF}footer a:hover{color:#FFD34D}
 input:focus,textarea:focus,select:focus{outline-color:#FFBE0B;border-color:#FFBE0B}
+
+/* Day / Night color combination users love: clean white day, deep night dark */
+:root{--bg:#F8FAFC;--card:#FFFFFF;--ink:#151D38;--muted:#5B6478;--line:#E3E9F2;
+ --soft:#FFF6DE;--soft-line:#FFE3A3;--input-bg:#FFFFFF;--code-bg:#151D38;--code-ink:#FFE9B0}
+body{background:var(--bg);color:var(--ink)}
+.card{background:#FFFFFF;color:#151D38}
+.card p,.muted{color:#5B6478}
+body.dark{--bg:#070D1F;--card:#111A33;--ink:#FFFFFF;--muted:#B9C6E4;--line:#24335E;
+ --soft:#1A2447;--soft-line:#2E4176;--input-bg:#0C152E;--code-bg:#04081A;--code-ink:#FFE9B0;
+ --err-bg:#3A1414;--err-ink:#FCA5A5}
+body.dark{background:radial-gradient(900px 500px at 85% -10%,rgba(255,190,11,.10),transparent 60%),
+ radial-gradient(700px 420px at 0% 0%,rgba(185,225,255,.08),transparent 55%),#070D1F;color:#FFFFFF}
+body.dark .card,body.dark .panel,body.dark .toolbox,body.dark .seo-content,body.dark details{
+ background:#111A33;color:#FFFFFF;border-color:#24335E}
+body.dark .card p,body.dark .muted,body.dark .sub{color:#B9C6E4}
+body.dark h1,body.dark h2,body.dark h3,body.dark h4{color:#FFFFFF}
+body.dark input,body.dark textarea,body.dark select{background:#0C152E;color:#FFFFFF;border-color:#2E4176}
+body.dark input::placeholder,body.dark textarea::placeholder{color:#8FA3CC}
+body.dark a{color:#FFD34D}
+body.dark .chips a{background:#111A33;color:#FFFFFF;border-color:#24335E}
+body.dark .chips a:hover{border-color:#FFBE0B}
+body.dark table td,body.dark table th{border-color:#24335E;color:#FFFFFF}
+body.dark img{filter:brightness(.96)}
+body.dark .stat,body.dark .stats>div{background:#0C152E;color:#FFFFFF}
