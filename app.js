@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v3.5.0 — 26 tools.
+/* SEO Tools frontend v3.6.0 — 26 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -2046,6 +2046,49 @@ const TOOLS = [
    return codeResult(content, [`${words} words, ${v.text.length} characters.`],
      {name: ((v.title || "note").toLowerCase().replace(/[^a-z0-9]+/g, "-") || "note") + ".txt", content});
  }},
+{id: "plagiarism-checker", icon: "🕵️", name: "Plagiarism Checker", cat: "Content",
+ desc: "Check text for copied content: exact-phrase web search links for every sentence, plus similarity score against a source text.",
+ fields: [TA("text", "Your text to check"),
+   TA("source", "Source text to compare (optional — paste the original if you have it)")],
+ sample: {text: "Search engine optimisation helps your website appear higher in Google results. Good SEO combines useful content, the right keywords, fast pages and quality backlinks.",
+   source: "Good SEO combines useful content, the right keywords, fast pages and quality backlinks to rank higher."},
+ run: v => {
+   const text = (v.text || "").trim();
+   if (text.split(/\s+/).length < 10)
+     throw new Error("Enter at least 10 words to check.");
+   const sentences = (text.match(/[^.!?\n]+[.!?]+/g) || [text])
+     .map(s => s.trim()).filter(s => s.split(/\s+/).length >= 5);
+   const links = sentences.slice(0, 20).map((s, i) => {
+     const q = encodeURIComponent('"' + s.replace(/"/g, "").slice(0, 120) + '"');
+     return `<li>Sentence ${i + 1}: “${esc(s.slice(0, 80))}${s.length > 80 ? "…" : ""}”<br>` +
+       `<a href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">Check on Google ↗</a> · ` +
+       `<a href="https://www.bing.com/search?q=${q}" target="_blank" rel="noopener">Check on Bing ↗</a></li>`;
+   }).join("");
+   let similarityHtml = "", similarity = null;
+   if ((v.source || "").trim()) {
+     const shingles = t => {
+       const w = t.toLowerCase().match(/[a-z0-9']+/g) || [], set = new Set();
+       for (let i = 0; i + 4 <= w.length; i++) set.add(w.slice(i, i + 4).join(" "));
+       return set;
+     };
+     const A = shingles(text), B = shingles(v.source);
+     const common = [...A].filter(x => B.has(x)).length;
+     similarity = A.size ? Math.round(common / A.size * 100) : 0;
+     const verdict = similarity >= 50 ? "🔴 High similarity — likely copied"
+       : similarity >= 20 ? "🟠 Medium similarity — review and rewrite"
+       : similarity > 0 ? "🟡 Low similarity — mostly original"
+       : "🟢 No matching phrases — original";
+     similarityHtml = stats({similarity_score: similarity + "%", verdict,
+       matching_phrases: common + " of " + A.size});
+   }
+   return {html: similarityHtml +
+       "<h3>Check each sentence on the web</h3>" +
+       "<p>Click a link: if Google/Bing finds your exact sentence on another website, that part is copied. No results = original.</p><ol>" +
+       links + "</ol>" +
+       '<p class="muted">Honest note: no free tool can scan the whole internet or university databases — paid services (like Turnitin) do that. This checker uses exact-phrase search, the same method free checkers use, and never invents a fake percentage.</p>',
+     text: sentences.join("\n"),
+     raw: {sentences: sentences.length, similarity_percent: similarity}};
+ }},
 ];
 
 /* Export for the Node test-suite; harmless in the browser. */
@@ -2160,8 +2203,8 @@ function showHome() {
   current = null;
   $("#toolView").hidden = true;
   $("#home").hidden = false;
-  setMeta("SEO Tools — 106 Free SEO Tools Online (No Sign-Up)",
-    "106 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
+  setMeta("SEO Tools — 107 Free SEO Tools Online (No Sign-Up)",
+    "107 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid(); renderRecent();
   window.scrollTo(0, 0);
 }
