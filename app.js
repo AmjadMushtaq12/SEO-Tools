@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v2.3.0 — 26 tools.
+/* SEO Tools frontend v2.4.0 — 26 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -699,6 +699,7 @@ function applyTheme() {
     (!store.get("seo_theme", "") &&
      window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.body.classList.toggle("dark", dark);
+  document.body.classList.toggle("light", !dark);
   $("#themeBtn").textContent = dark ? "☀️" : "🌙";
 }
 $("#themeBtn").addEventListener("click", () => {
