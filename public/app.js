@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v4.3.1 — 141 tools.
+/* SEO Tools frontend v4.4.0 — 141 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -2903,7 +2903,12 @@ $("#exportBtn").addEventListener("click", () => {
 
 function route() {
   const match = location.hash.match(/^#\/tool\/([\w-]+)/);
-  if (match) openTool(match[1]); else showHome();
+  const cat = location.hash.match(/^#\/category\/(.+)$/);
+  if (match) openTool(match[1]);
+  else {
+    if (cat) activeCat = decodeURIComponent(cat[1]);
+    showHome();
+  }
 }
 window.addEventListener("hashchange", route);
 applyTheme();
