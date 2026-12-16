@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v3.1.0 — 26 tools.
+/* SEO Tools frontend v3.2.0 — 26 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -149,6 +149,30 @@ const pdfResult = (bytes, name, message) => {
   return {html: `<p>✅ ${esc(message)}</p><p>Tap <b>Download</b> below to save <b>${esc(name)}</b> (${(blob.size/1024).toFixed(1)} KB).</p>`,
     text: name, raw: {file: name, bytes: blob.size}, download: {name, blob}};
 };
+
+
+function editImage(v, draw) {
+  return new Promise((resolve, reject) => {
+    if (!v.file) return reject(new Error("Choose an image first."));
+    if (!v.file.type.startsWith("image/")) return reject(new Error("That file is not an image."));
+    const img = new Image(), url = URL.createObjectURL(v.file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const canvas = document.createElement("canvas");
+      let message;
+      try { message = draw(img, canvas, canvas.getContext("2d")); }
+      catch (e) { return reject(e); }
+      canvas.toBlob(blob => blob
+        ? resolve({html: `<img class="preview-img" alt="Edited image preview" src="${URL.createObjectURL(blob)}"><p>${esc(message)} Tap Download.</p>`,
+            text: canvas.width + "x" + canvas.height,
+            raw: {width: canvas.width, height: canvas.height, bytes: blob.size},
+            download: {name: "edited-image.jpg", blob}})
+        : reject(new Error("Could not process that image.")), "image/jpeg", 0.92);
+    };
+    img.onerror = () => reject(new Error("Could not read that image."));
+    img.src = url;
+  });
+}
 
 const lengthWarnings = (title, description) => {
   const w = [];
@@ -1265,6 +1289,222 @@ const TOOLS = [
      `Created a ${doc.getPageCount()}-page PDF.`);
  }},
 
+{id: "fancy-text-generator", icon: "✨", name: "Fancy Text Generator", cat: "Content",
+ desc: "Turn plain text into fancy Unicode styles for Instagram, TikTok and social media bios.",
+ fields: [T("text", "Your text", "Hello World")],
+ sample: {text: "Hello World"},
+ run: v => {
+   const t = (v.text || "").trim();
+   if (!t) throw new Error("Enter some text.");
+   const style = (upper, lower, digit) => [...t].map(c => {
+     if (c >= "A" && c <= "Z") return String.fromCodePoint(upper + c.charCodeAt(0) - 65);
+     if (c >= "a" && c <= "z") return String.fromCodePoint(lower + c.charCodeAt(0) - 97);
+     if (digit && c >= "0" && c <= "9") return String.fromCodePoint(digit + c.charCodeAt(0) - 48);
+     return c;
+   }).join("");
+   const lines = [
+     "Bold: " + style(0x1D400, 0x1D41A, 0x1D7CE),
+     "Italic: " + style(0x1D434, 0x1D44E, 0),
+     "Script: " + style(0x1D49C, 0x1D4B6, 0),
+     "Double-struck: " + style(0x1D538, 0x1D552, 0x1D7D8),
+     "Monospace: " + style(0x1D670, 0x1D68A, 0x1D7F6),
+     "Circled: " + [...t.toUpperCase()].map(c =>
+       c >= "A" && c <= "Z" ? String.fromCodePoint(0x24B6 + c.charCodeAt(0) - 65) : c).join(""),
+     "Strikethrough: " + [...t].map(c => c + "\u0336").join(""),
+     "Underline: " + [...t].map(c => c + "\u0332").join("")];
+   return codeResult(lines.join("\n\n"));
+ }},
+
+{id: "morse-code-converter", icon: "📡", name: "Morse Code Converter", cat: "Content",
+ desc: "Convert text to Morse code, or Morse code back to text, instantly.",
+ fields: [TA("text", "Text or Morse code"), SEL("mode", "Mode", ["Text to Morse", "Morse to Text"])],
+ sample: {text: "SOS SEO", mode: "Text to Morse"},
+ run: v => {
+   const map = {A:".-",B:"-...",C:"-.-.",D:"-..",E:".",F:"..-.",G:"--.",H:"....",I:"..",J:".---",K:"-.-",L:".-..",M:"--",N:"-.",O:"---",P:".--.",Q:"--.-",R:".-.",S:"...",T:"-",U:"..-",V:"...-",W:".--",X:"-..-",Y:"-.--",Z:"--..","1":".----","2":"..---","3":"...--","4":"....-","5":".....","6":"-....","7":"--...","8":"---..","9":"----.","0":"-----"};
+   if (!(v.text || "").trim()) throw new Error("Enter text or Morse code.");
+   if (v.mode === "Text to Morse")
+     return codeResult(v.text.toUpperCase().split(" ").map(w =>
+       [...w].map(c => map[c] || "").filter(Boolean).join(" ")).join(" / "));
+   const rev = Object.fromEntries(Object.entries(map).map(([k, val]) => [val, k]));
+   return codeResult(v.text.trim().split(/\s*\/\s*/).map(w =>
+     w.split(/\s+/).map(c => rev[c] || "?").join("")).join(" "));
+ }},
+
+{id: "reverse-text", icon: "↩️", name: "Reverse Text Generator", cat: "Content",
+ desc: "Reverse any text backwards, reverse each word, or flip lines upside down in order.",
+ fields: [TA("text", "Your text"), SEL("mode", "Mode", ["Reverse everything", "Reverse each word", "Reverse line order"])],
+ sample: {text: "SEO tools are great", mode: "Reverse everything"},
+ run: v => {
+   if (!(v.text || "").trim()) throw new Error("Enter some text.");
+   const out = v.mode === "Reverse each word"
+     ? v.text.split("\n").map(l => l.split(" ").map(w => [...w].reverse().join("")).join(" ")).join("\n")
+     : v.mode === "Reverse line order"
+       ? v.text.split("\n").reverse().join("\n")
+       : [...v.text].reverse().join("");
+   return codeResult(out);
+ }},
+
+{id: "remove-extra-spaces", icon: "🧽", name: "Remove Extra Spaces", cat: "Content",
+ desc: "Clean messy text: remove extra spaces, empty lines and line breaks in one click.",
+ fields: [TA("text", "Your text"), CHK("lines", "Also remove line breaks")],
+ sample: {text: "Hello    world.\n\n\nThis   is   messy text.", lines: false},
+ run: v => {
+   if (!(v.text || "").trim()) throw new Error("Enter some text.");
+   let out = v.text.replace(/[ \t]+/g, " ").replace(/ +\n/g, "\n")
+     .replace(/\n{3,}/g, "\n\n").trim();
+   if (v.lines) out = out.replace(/\s*\n\s*/g, " ");
+   return codeResult(out, [], {name: "clean-text.txt", content: out});
+ }},
+
+{id: "text-repeater", icon: "🔁", name: "Text Repeater", cat: "Content",
+ desc: "Repeat any text, word or emoji many times with your chosen separator.",
+ fields: [T("text", "Text to repeat", "Hello"), SEL("count", "How many times?", ["5", "10", "50", "100", "500"]),
+   SEL("sep", "Separator", ["Space", "New line", "Comma", "None"])],
+ sample: {text: "Hello", count: "10", sep: "Space"},
+ run: v => {
+   if (!(v.text || "").trim()) throw new Error("Enter text to repeat.");
+   const sep = {"Space": " ", "New line": "\n", "Comma": ", ", "None": ""}[v.sep];
+   const out = Array(parseInt(v.count, 10)).fill(v.text).join(sep);
+   return codeResult(out, [], {name: "repeated-text.txt", content: out});
+ }},
+
+{id: "text-compare", icon: "⚖️", name: "Text Compare / Diff Checker", cat: "Content",
+ desc: "Compare two texts and see which words were added or removed between versions.",
+ fields: [TA("a", "Original text"), TA("b", "New text")],
+ sample: {a: "SEO tools help websites rank higher", b: "SEO tools help websites rank much higher on Google"},
+ run: v => {
+   const A = (v.a || "").split(/\s+/).filter(Boolean);
+   const B = (v.b || "").split(/\s+/).filter(Boolean);
+   if (!A.length || !B.length) throw new Error("Enter both texts.");
+   const setA = new Set(A.map(w => w.toLowerCase())), setB = new Set(B.map(w => w.toLowerCase()));
+   const added = [...new Set(B.filter(w => !setA.has(w.toLowerCase())))];
+   const removed = [...new Set(A.filter(w => !setB.has(w.toLowerCase())))];
+   const same = A.filter(w => setB.has(w.toLowerCase())).length;
+   return jsonResult({added, removed, words_a: A.length, words_b: B.length},
+     stats({words_original: A.length, words_new: B.length, common_words: same}) +
+     "<h3>Added words</h3>" + pre(added.join(", ") || "None") +
+     "<h3>Removed words</h3>" + pre(removed.join(", ") || "None"));
+ }},
+
+{id: "crop-image", icon: "✂️", name: "Crop Image", cat: "Images",
+ desc: "Crop images to square, 16:9, 4:5 and other ratios for social media, in your browser.",
+ fields: [{k: "file", label: "Choose image", type: "file"},
+   SEL("ratio", "Crop ratio", ["1:1 Square", "16:9 Wide", "9:16 Story/Reel", "4:5 Portrait", "4:3"])],
+ sample: null,
+ run: v => editImage(v, (img, canvas, ctx) => {
+   const [rw, rh] = v.ratio.split(" ")[0].split(":").map(Number);
+   const target = rw / rh, src = img.naturalWidth / img.naturalHeight;
+   let w = img.naturalWidth, h = img.naturalHeight;
+   if (src > target) w = Math.round(h * target); else h = Math.round(w / target);
+   canvas.width = w; canvas.height = h;
+   ctx.drawImage(img, (img.naturalWidth - w) / 2, (img.naturalHeight - h) / 2, w, h, 0, 0, w, h);
+   return `Cropped to ${w}×${h}px (${v.ratio}).`;
+ })},
+
+{id: "rotate-flip-image", icon: "🔄", name: "Rotate & Flip Image", cat: "Images",
+ desc: "Rotate images 90, 180 or 270 degrees, or flip them horizontally and vertically.",
+ fields: [{k: "file", label: "Choose image", type: "file"},
+   SEL("mode", "Action", ["Rotate 90°", "Rotate 180°", "Rotate 270°", "Flip horizontal", "Flip vertical"])],
+ sample: null,
+ run: v => editImage(v, (img, canvas, ctx) => {
+   const W = img.naturalWidth, H = img.naturalHeight;
+   const swap = v.mode.includes("90") || v.mode.includes("270");
+   canvas.width = swap ? H : W; canvas.height = swap ? W : H;
+   ctx.translate(canvas.width / 2, canvas.height / 2);
+   if (v.mode === "Rotate 90°") ctx.rotate(Math.PI / 2);
+   else if (v.mode === "Rotate 180°") ctx.rotate(Math.PI);
+   else if (v.mode === "Rotate 270°") ctx.rotate(-Math.PI / 2);
+   else if (v.mode === "Flip horizontal") ctx.scale(-1, 1);
+   else ctx.scale(1, -1);
+   ctx.drawImage(img, -W / 2, -H / 2);
+   return `${v.mode} done: ${canvas.width}×${canvas.height}px.`;
+ })},
+
+{id: "image-filters", icon: "🎨", name: "Image Filters", cat: "Images",
+ desc: "Apply grayscale, sepia, invert, blur and brightness filters to any image.",
+ fields: [{k: "file", label: "Choose image", type: "file"},
+   SEL("filter", "Filter", ["Grayscale", "Sepia", "Invert", "Blur", "Brighten", "High contrast"])],
+ sample: null,
+ run: v => editImage(v, (img, canvas, ctx) => {
+   canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+   ctx.filter = {"Grayscale": "grayscale(1)", "Sepia": "sepia(0.8)", "Invert": "invert(1)",
+     "Blur": "blur(4px)", "Brighten": "brightness(1.3)", "High contrast": "contrast(1.5)"}[v.filter];
+   ctx.drawImage(img, 0, 0);
+   return `${v.filter} filter applied.`;
+ })},
+
+{id: "add-text-to-image", icon: "✍️", name: "Add Text to Image", cat: "Images",
+ desc: "Add a caption or watermark text to your image for social media posts.",
+ fields: [{k: "file", label: "Choose image", type: "file"},
+   T("text", "Your text", "Your caption"), SEL("pos", "Position", ["Bottom", "Top", "Center"]),
+   T("color", "Text color (hex)", "#ffffff")],
+ sample: null,
+ run: v => editImage(v, (img, canvas, ctx) => {
+   canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+   ctx.drawImage(img, 0, 0);
+   const size = Math.max(20, Math.round(canvas.width / 18));
+   ctx.font = `bold ${size}px system-ui, sans-serif`;
+   ctx.textAlign = "center";
+   ctx.fillStyle = /^#[0-9a-f]{6}$/i.test(v.color || "") ? v.color : "#ffffff";
+   ctx.strokeStyle = "rgba(0,0,0,0.6)"; ctx.lineWidth = Math.max(2, size / 12);
+   const y = v.pos === "Top" ? size + 16 : v.pos === "Center" ? canvas.height / 2 : canvas.height - 24;
+   const text = (v.text || "").slice(0, 80);
+   ctx.strokeText(text, canvas.width / 2, y);
+   ctx.fillText(text, canvas.width / 2, y);
+   return "Text added to your image.";
+ })},
+
+{id: "image-to-base64", icon: "🔣", name: "Image to Base64", cat: "Images",
+ desc: "Convert an image to a Base64 data string for HTML, CSS or email embedding.",
+ fields: [{k: "file", label: "Choose image", type: "file"}],
+ sample: null,
+ run: v => new Promise((resolve, reject) => {
+   if (!v.file) return reject(new Error("Choose an image first."));
+   const reader = new FileReader();
+   reader.onload = () => resolve(codeResult(String(reader.result),
+     [`${(v.file.size/1024).toFixed(1)} KB image converted.`],
+     {name: "image-base64.txt", content: String(reader.result)}));
+   reader.onerror = () => reject(new Error("Could not read that image."));
+   reader.readAsDataURL(v.file);
+ })},
+
+{id: "compress-image-to-size", icon: "🎯", name: "Compress Image to Target Size", cat: "Images",
+ desc: "Compress JPG images to under 20KB, 50KB, 100KB or 200KB for forms and uploads.",
+ fields: [{k: "file", label: "Choose image", type: "file"},
+   SEL("target", "Target size", ["20", "50", "100", "200"])],
+ sample: null,
+ run: v => new Promise((resolve, reject) => {
+   if (!v.file) return reject(new Error("Choose an image first."));
+   const img = new Image(), url = URL.createObjectURL(v.file);
+   img.onload = () => {
+     URL.revokeObjectURL(url);
+     const targetBytes = parseInt(v.target, 10) * 1024;
+     let scale = 1, quality = 0.92, tries = 0;
+     const attempt = () => {
+       const canvas = document.createElement("canvas");
+       canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+       canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+       const ctx = canvas.getContext("2d");
+       ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+       canvas.toBlob(blob => {
+         if (!blob) return reject(new Error("Could not compress that image."));
+         if (blob.size <= targetBytes || tries++ > 14) {
+           resolve({html: `<img class="preview-img" alt="Compressed image preview" src="${URL.createObjectURL(blob)}"><p>Done: ${(blob.size/1024).toFixed(1)} KB (${canvas.width}×${canvas.height}px) — tap Download.</p>`,
+             text: canvas.width + "x" + canvas.height,
+             raw: {bytes: blob.size, width: canvas.width, height: canvas.height},
+             download: {name: "compressed-" + v.target + "kb.jpg", blob}});
+         } else {
+           if (quality > 0.35) quality -= 0.12; else scale *= 0.8;
+           attempt();
+         }
+       }, "image/jpeg", quality);
+     };
+     attempt();
+   };
+   img.onerror = () => reject(new Error("Could not read that image."));
+   img.src = url;
+ })},
 ];
 
 /* Export for the Node test-suite; harmless in the browser. */
@@ -1379,8 +1619,8 @@ function showHome() {
   current = null;
   $("#toolView").hidden = true;
   $("#home").hidden = false;
-  setMeta("SEO Tools — 60 Free SEO Tools Online (No Sign-Up)",
-    "60 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
+  setMeta("SEO Tools — 72 Free SEO Tools Online (No Sign-Up)",
+    "72 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid(); renderRecent();
   window.scrollTo(0, 0);
 }
