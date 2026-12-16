@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v2.5.0 — 26 tools.
+/* SEO Tools frontend v2.6.0 — 26 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -844,6 +844,115 @@ function renderFields(values = {}) {
   });
 }
 
+
+/* Uses / how-to / FAQ shown under every tool */
+const CAT_USES = {
+  "Analysis": "Use it before publishing or when traffic drops, to find exactly what to fix first instead of guessing.",
+  "Content": "Use it while writing articles, essays, product pages and social posts, so your text is the right length and easy to read.",
+  "Keywords": "Use it when choosing and checking keywords, so your page targets real searches without repeating words too much.",
+  "Meta & Schema": "Use it when adding a new page, so Google and social media show the right title, description, image and rich results.",
+  "Technical": "Use it to keep search engines able to crawl, index and trust your website, and to catch technical problems early."
+};
+function renderToolInfo(t) {
+  const related = TOOLS.filter(x => x.cat === t.cat && x.id !== t.id).slice(0, 4);
+  $("#toolInfo").innerHTML =
+    `<h2>What is the ${esc(t.name)} used for?</h2>
+     <p>${esc(t.desc)} ${esc(CAT_USES[t.cat] || "")}</p>
+     <h2>How to use the ${esc(t.name)}</h2>
+     <ol><li>Enter your text, keyword or website URL above — or tap “Load example”.</li>
+     <li>Tap “Run tool” and read your result instantly.</li>
+     <li>Copy the result, download it, or export it as JSON to keep or share.</li></ol>
+     <h2>Frequently asked questions</h2>
+     <h3>Is the ${esc(t.name)} free?</h3>
+     <p>Yes, it is completely free online with no sign-up.</p>
+     <h3>Does it work on my phone?</h3>
+     <p>Yes, it works on phones, tablets, laptops and large screens.</p>` +
+    (related.length ? `<h2>Related ${esc(t.cat)} tools</h2><ul>` +
+      related.map(x => `<li><a href="#/tool/${x.id}">${x.icon} ${esc(x.name)}</a> — ${esc(x.desc)}</li>`).join("") +
+      `</ul>` : "");
+}
+
+/* Live Word Counter: counts as you type or paste, with auto-save */
+const STOPWORDS = new Set(("the a an and or but if then else of at by for with about into through after over between out against during without before under around among is are was were be been being have has had do does did will would shall should can could may might must i you he she it we they this that these those my your his her its our their me him us them as to in on from not no yes so too very just").split(" "));
+let kwMode = 1;
+function syllables(word) {
+  const w = word.toLowerCase().replace(/[^a-z]/g, "");
+  if (!w) return 1;
+  const groups = w.replace(/e$/, "").match(/[aeiouy]+/g);
+  return Math.max(1, groups ? groups.length : 1);
+}
+function fmtTime(words, perMin) {
+  if (!words) return "0 sec";
+  const sec = Math.round(words / perMin * 60);
+  return sec < 60 ? sec + " sec" : Math.floor(sec / 60) + " min " + (sec % 60) + " sec";
+}
+function wordStats(text) {
+  const words = text.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || [];
+  const lower = words.map(w => w.toLowerCase());
+  const sentences = (text.match(/[^.!?\n]+[.!?]+/g) || []).length ||
+    (words.length ? 1 : 0);
+  const paragraphs = text.trim() ? text.trim().split(/\n\s*\n/).filter(Boolean).length : 0;
+  const syll = lower.reduce((n, w) => n + syllables(w), 0);
+  const grade = words.length && sentences
+    ? Math.max(0, 0.39 * (words.length / sentences) + 11.8 * (syll / words.length) - 15.59) : null;
+  const freq = n => {
+    const map = new Map();
+    for (let i = 0; i + n <= lower.length; i++) {
+      const gram = lower.slice(i, i + n);
+      if (n === 1 && STOPWORDS.has(gram[0])) continue;
+      const key = gram.join(" ");
+      map.set(key, (map.get(key) || 0) + 1);
+    }
+    return [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+  };
+  return {words, lower, sentences, paragraphs, grade, freq,
+    chars: text.length, charsNoSpaces: text.replace(/\s/g, "").length,
+    lines: text ? text.split("\n").length : 0,
+    unique: new Set(lower).size,
+    longest: words.reduce((a, w) => w.length > a.length ? w : a, "")};
+}
+function renderLiveStats(text) {
+  const box = $("#liveStats");
+  if (!box) return;
+  const s = wordStats(text);
+  const n = s.words.length;
+  const kw = s.freq(kwMode);
+  const stat = (v, label) => `<div class="stat"><b>${esc(v)}</b><span>${label}</span></div>`;
+  box.innerHTML =
+    `<p class="live-head">${n} word${n === 1 ? "" : "s"} <small>${s.chars} characters</small></p>
+     <div class="stats">
+       ${stat(n, "Words")}${stat(s.chars, "Characters")}
+       ${stat(s.sentences, "Sentences")}${stat(s.paragraphs, "Paragraphs")}
+       ${stat(s.grade === null ? "N/A" : "Grade " + s.grade.toFixed(1), "Reading Level")}
+       ${stat(fmtTime(n, 200), "Reading Time")}
+       ${stat(fmtTime(n, 130), "Speaking Time")}
+       ${stat(s.charsNoSpaces, "Characters (no spaces)")}
+       ${stat(s.unique, "Unique Words")}${stat(s.lines, "Lines")}
+       ${stat(n ? (n / Math.max(1, s.sentences)).toFixed(1) : "0", "Avg Sentence Length")}
+       ${stat(s.longest || "—", "Longest Word")}
+     </div>
+     <div class="kw-tabs"><b>Keyword Density</b>
+       ${[1, 2, 3].map(m => `<button type="button" data-kw="${m}" class="${kwMode === m ? "active" : ""}">x${m}</button>`).join("")}
+     </div>
+     ${kw.length ? `<ul class="kw-list">${kw.map(([k, c]) =>
+       `<li><span>${esc(k)}</span><span class="pct">${c} (${(c / Math.max(1, n - kwMode + 1) * 100).toFixed(1)}%)</span></li>`).join("")}</ul>`
+       : `<p class="muted">Start typing or paste your text — words, characters, reading time and keyword density update live.</p>`}
+     <p class="autosave-note">Auto-saved on this device — your text will still be here if you leave and come back. Tap Clear to delete it.</p>`;
+  box.querySelectorAll("[data-kw]").forEach(btn =>
+    btn.addEventListener("click", () => { kwMode = parseInt(btn.dataset.kw, 10);
+      renderLiveStats($("#f_text") ? $("#f_text").value : ""); }));
+}
+function setupWordCounter(restore) {
+  const ta = $("#f_text");
+  if (!ta) return;
+  if (restore && !ta.value) ta.value = store.get("seo_wordcounter_draft", "") || "";
+  renderLiveStats(ta.value);
+  ta.addEventListener("input", () => {
+    store.set("seo_wordcounter_draft", ta.value);
+    renderLiveStats(ta.value);
+  });
+}
+
 function openTool(id) {
   current = TOOLS.find(t => t.id === id);
   if (!current) { showHome(); return; }
@@ -860,6 +969,9 @@ function openTool(id) {
   $("#copyBtn").hidden = $("#downloadBtn").hidden = $("#exportBtn").hidden = true;
   $("#sampleBtn").hidden = !current.sample;
   renderFields({});
+  renderToolInfo(current);
+  if (current.id === "word-counter") setupWordCounter(true);
+  else $("#liveStats").innerHTML = "";
   window.scrollTo(0, 0);
 }
 
@@ -897,10 +1009,15 @@ function downloadFile(name, blob) {
 $("#runBtn").addEventListener("click", runCurrent);
 $("#search").addEventListener("input", renderGrid);
 $("#sampleBtn").addEventListener("click", () => {
-  if (current && current.sample) { renderFields({...current.sample}); toast("Example loaded"); }
+  if (current && current.sample) { renderFields({...current.sample});
+    if (current.id === "word-counter") setupWordCounter(false);
+    toast("Example loaded"); }
 });
 $("#clearBtn").addEventListener("click", () => {
   renderFields({});
+  if (current && current.id === "word-counter") {
+    store.set("seo_wordcounter_draft", ""); setupWordCounter(false);
+  }
   $("#result").innerHTML = "";
   lastResult = null;
   $("#copyBtn").hidden = $("#downloadBtn").hidden = $("#exportBtn").hidden = true;

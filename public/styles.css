@@ -211,3 +211,20 @@ input,textarea,select{max-width:100%}
   .card,.panel,button,input,textarea,select{border:1px solid CanvasText}
   .cta,.primary{forced-color-adjust:none}
 }
+
+/* Footer at bottom + live word counter v2.6.0 */
+body{display:flex;flex-direction:column;min-height:100dvh}
+main{flex:1 0 auto;width:100%}
+footer{margin-top:auto;width:100%}
+#liveStats{margin-top:18px}
+#liveStats:empty{display:none}
+.live-head{font-size:26px;font-weight:800;margin:6px 0 12px}
+.live-head small{font-size:15px;color:var(--muted);font-weight:600}
+.kw-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px;align-items:center}
+.kw-tabs b{margin-right:4px}
+.kw-tabs button{padding:7px 16px;min-height:40px;border-radius:999px}
+.kw-tabs button.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.kw-list{list-style:none;padding:0;margin:0}
+.kw-list li{display:flex;justify-content:space-between;gap:14px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.kw-list .pct{color:var(--muted);white-space:nowrap}
+.autosave-note{color:var(--muted);font-size:13px;margin-top:10px}
