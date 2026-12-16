@@ -339,3 +339,23 @@ button{transition:.15s}
 .hero-ticks span{background:#EAF4FF;color:#151D38;font-weight:800;padding:9px 16px;border-radius:99px;font-size:14px}
 @media(max-width:900px){.hero-split{grid-template-columns:1fr;padding:40px 24px;text-align:center}
  .hero-split p{margin-inline:auto}.hero-chips{justify-content:center}}
+
+/* Preview look: white header day, navy night, honey pill, furnished cards */
+.topbar{background:rgba(255,255,255,.92)!important;backdrop-filter:blur(14px);
+ border-bottom:1px solid #E3E9F2;box-shadow:0 6px 24px -18px rgba(21,29,56,.35)}
+#catNav button{color:#151D38;border-color:#E3E9F2;background:#fff}
+#catNav button:hover{border-color:#FFBE0B;color:#151D38;background:#FFF6DE}
+#catNav button.active{background:#FFBE0B;color:#151D38;border-color:#FFBE0B}
+.icon-btn{border-color:#E3E9F2;color:#151D38;background:#fff}
+.start-pill{background:linear-gradient(120deg,#FFD34D,#FFBE0B);color:#151D38;font-weight:900;
+ padding:11px 22px;border-radius:99px;text-decoration:none;white-space:nowrap;
+ box-shadow:0 12px 26px -12px rgba(245,163,0,.8);transition:.15s}
+.start-pill:hover{transform:translateY(-1px)}
+body.dark .topbar{background:rgba(10,16,36,.92)!important;border-bottom-color:#24335E}
+body.dark #catNav button{color:#EAF4FF;border-color:#2E4176;background:transparent}
+body.dark #catNav button.active,body.dark #catNav button:hover{background:#FFBE0B;color:#151D38;border-color:#FFBE0B}
+body.dark .icon-btn{border-color:#2E4176;color:#fff;background:transparent}
+.card{border-radius:22px;padding:24px;box-shadow:0 4px 14px -8px rgba(21,29,56,.16)}
+.card h3{font-size:18px;letter-spacing:-.02em}
+.section-title{font-size:26px;font-weight:900;letter-spacing:-.03em;color:var(--ink)}
+main{max-width:1180px}
