@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v4.6.1 — 141 tools.
+/* SEO Tools frontend v5.0.0 — 141 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -2521,7 +2521,7 @@ function renderGrid() {
      (activeCat === "★ Favorites" && favorites.includes(t.id))) &&
     (t.name + " " + t.desc + " " + t.cat).toLowerCase().includes(q));
   $("#grid").innerHTML = list.length ? list.map(t =>
-    `<div class="card">
+    `<div class="card" data-cat="${esc(t.cat)}" data-id="${t.id}">
        <button type="button" class="star ${favorites.includes(t.id) ? "on" : ""}"
          data-fav="${t.id}" aria-label="Favorite ${esc(t.name)}">★</button>
        <a class="card-link" href="#/tool/${t.id}" aria-label="Open ${esc(t.name)}">
