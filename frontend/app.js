@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v5.0.0 — 141 tools.
+/* SEO Tools frontend v5.1.0 — 141 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -2920,3 +2920,76 @@ if ("serviceWorker" in navigator &&
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 }
+
+/* ===== Accounts (saved in this browser) ===== */
+let authMode = "signup";
+async function hashPass(text) {
+  try {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("tbl:" + text));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  } catch { return "plain:" + text; }
+}
+function currentUser() { return store.get("tbl_session", null); }
+function renderAuth() {
+  const area = $("#authArea"); if (!area) return;
+  const user = currentUser();
+  if (user) {
+    area.innerHTML = `<span class="auth-user">👋 ${esc(user.name)}</span>
+      <button id="logoutBtn" class="auth-ghost" type="button">Log out</button>`;
+    $("#logoutBtn").addEventListener("click", () => {
+      store.set("tbl_session", null); renderAuth();
+    });
+  } else {
+    area.innerHTML = `<button id="loginBtn" class="auth-ghost" type="button">Log in</button>
+      <button id="signupBtn" class="start-pill" type="button">Create account</button>`;
+    $("#loginBtn").addEventListener("click", () => openAuth("login"));
+    $("#signupBtn").addEventListener("click", () => openAuth("signup"));
+  }
+}
+function openAuth(mode) {
+  authMode = mode;
+  const signup = mode === "signup";
+  $("#authTitle").textContent = signup ? "Create account" : "Welcome back";
+  $("#authSub").textContent = signup
+    ? "Free forever. Save your favorites and pick up where you left off."
+    : "Log in to your TinyBeeLab account.";
+  $("#authNameWrap").hidden = !signup;
+  $("#authSubmit").textContent = signup ? "Create account" : "Log in";
+  $("#authSwitchText").textContent = signup ? "Already have an account?" : "New to TinyBeeLab?";
+  $("#authSwitch").textContent = signup ? "Log in" : "Create account";
+  $("#authError").hidden = true;
+  $("#authModal").hidden = false;
+  (signup ? $("#authName") : $("#authEmail")).focus();
+}
+function closeAuth() { $("#authModal").hidden = true; }
+function authFail(msg) { const e = $("#authError"); e.textContent = msg; e.hidden = false; }
+document.addEventListener("DOMContentLoaded", () => {
+  renderAuth();
+  $("#authClose").addEventListener("click", closeAuth);
+  $("#authModal").addEventListener("click", e => { if (e.target.id === "authModal") closeAuth(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeAuth(); });
+  $("#authSwitch").addEventListener("click", () => openAuth(authMode === "signup" ? "login" : "signup"));
+  $("#authForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("#authName").value.trim();
+    const email = $("#authEmail").value.trim().toLowerCase();
+    const pass = $("#authPass").value;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return authFail("Please enter a valid email address.");
+    if (pass.length < 6) return authFail("Password must be at least 6 characters.");
+    const users = store.get("tbl_users", {});
+    const hash = await hashPass(pass);
+    if (authMode === "signup") {
+      if (!name) return authFail("Please enter your name.");
+      if (users[email]) return authFail("An account with this email already exists. Please log in.");
+      users[email] = { name, hash, created: Date.now() };
+      store.set("tbl_users", users);
+      store.set("tbl_session", { name, email });
+    } else {
+      const u = users[email];
+      if (!u) return authFail("No account found with this email. Please create an account first.");
+      if (u.hash !== hash) return authFail("Wrong password. Please try again.");
+      store.set("tbl_session", { name: u.name, email });
+    }
+    closeAuth(); renderAuth();
+  });
+});

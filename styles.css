@@ -464,3 +464,35 @@ body.dark #catNav button.active{background:linear-gradient(90deg,#ef4444,#db2777
 body.dark .hero-split{background:linear-gradient(135deg,#450a0a,#500724,#431407)!important}
 body.dark .hero-split p{color:#d1d5db}
 body.dark .start-pill{color:#fff!important}
+
+/* Accounts */
+#authArea{display:flex;align-items:center;gap:10px}
+.auth-ghost{background:#fff;border:2px solid #e5e7eb;color:#374151;font-weight:600;
+ padding:10px 18px;border-radius:12px;cursor:pointer;transition:all .2s;font-family:Inter,sans-serif}
+.auth-ghost:hover{border-color:#fca5a5;color:#dc2626;transform:translateY(-2px)}
+button.start-pill{border:none;cursor:pointer;font-family:Inter,sans-serif;padding:12px 20px}
+.auth-user{font-weight:700;color:#111827;white-space:nowrap}
+body.dark .auth-user{color:#fff}
+body.dark .auth-ghost{background:transparent;color:#e5e7eb;border-color:rgba(255,255,255,.2)}
+.auth-modal{position:fixed;inset:0;z-index:100;display:grid;place-items:center;
+ background:rgba(17,24,39,.55);backdrop-filter:blur(6px);padding:20px}
+.auth-modal[hidden]{display:none}
+.auth-card{position:relative;width:min(420px,100%);background:#fff;border-radius:24px;
+ padding:34px 32px;box-shadow:0 25px 50px -12px rgba(239,68,68,.4);animation:dsFade .3s ease-out}
+.auth-card h2{margin:0 0 6px;font-size:28px;font-weight:800;letter-spacing:-.02em;
+ background:linear-gradient(135deg,#ef4444,#ec4899,#f97316);
+ -webkit-background-clip:text;background-clip:text;color:transparent}
+.auth-card label{display:block;font-weight:600;color:#374151;margin-top:16px;font-size:14px}
+.auth-card input{width:100%;box-sizing:border-box;margin-top:6px;padding:13px 15px;font-size:16px}
+.auth-submit{width:100%;margin-top:22px;padding:14px;font-size:16px;cursor:pointer}
+.auth-error{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:12px;
+ padding:10px 14px;margin:16px 0 0;font-weight:600;font-size:14px}
+.auth-switch{text-align:center;color:#6b7280;margin:18px 0 4px}
+.auth-switch button{background:none;border:none;color:#dc2626;font-weight:800;cursor:pointer;
+ font-size:15px;font-family:Inter,sans-serif}
+.auth-close{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:99px;
+ border:1px solid #e5e7eb;background:#fff;cursor:pointer;color:#374151}
+.auth-close:hover{border-color:#fca5a5;color:#dc2626}
+body.dark .auth-card{background:#1f2937}
+body.dark .auth-card label{color:#e5e7eb}
+@media(max-width:640px){.auth-ghost{padding:8px 12px}button.start-pill{padding:10px 14px}.auth-user{display:none}}
