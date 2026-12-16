@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v3.2.0 — 26 tools.
+/* SEO Tools frontend v3.3.0 — 26 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -1505,6 +1505,206 @@ const TOOLS = [
    img.onerror = () => reject(new Error("Could not read that image."));
    img.src = url;
  })},
+{id: "loan-calculator", icon: "🏦", name: "Loan / EMI Calculator", cat: "Calculators",
+ desc: "Calculate monthly loan payments (EMI), total interest and total repayment.",
+ fields: [T("amount", "Loan amount", "100000"), T("rate", "Annual interest rate (%)", "5"),
+   T("years", "Loan term (years)", "5")],
+ sample: {amount: "100000", rate: "5", years: "5"},
+ run: v => {
+   const P = parseFloat(v.amount), r = parseFloat(v.rate) / 1200, n = parseFloat(v.years) * 12;
+   if (!P || isNaN(r) || !n) throw new Error("Enter amount, rate and years.");
+   const emi = r === 0 ? P / n : P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+   const total = emi * n;
+   const money = x => x.toLocaleString(undefined, {maximumFractionDigits: 2});
+   return jsonResult({monthly_payment: +emi.toFixed(2), total_interest: +(total - P).toFixed(2), total_payment: +total.toFixed(2)},
+     stats({monthly_payment: money(emi), total_interest: money(total - P), total_payment: money(total)}));
+ }},
+
+{id: "compound-interest-calculator", icon: "📈", name: "Compound Interest Calculator", cat: "Calculators",
+ desc: "See how savings grow with compound interest over months and years.",
+ fields: [T("principal", "Starting amount", "10000"), T("rate", "Annual interest rate (%)", "8"),
+   T("years", "Years", "10"), SEL("freq", "Compounded", ["Yearly", "Monthly", "Daily"])],
+ sample: {principal: "10000", rate: "8", years: "10", freq: "Monthly"},
+ run: v => {
+   const P = parseFloat(v.principal), r = parseFloat(v.rate) / 100, y = parseFloat(v.years);
+   if (!P || isNaN(r) || !y) throw new Error("Enter amount, rate and years.");
+   const m = {"Yearly": 1, "Monthly": 12, "Daily": 365}[v.freq];
+   const total = P * Math.pow(1 + r / m, m * y);
+   const money = x => x.toLocaleString(undefined, {maximumFractionDigits: 2});
+   return jsonResult({final_amount: +total.toFixed(2), interest_earned: +(total - P).toFixed(2)},
+     stats({final_amount: money(total), interest_earned: money(total - P), starting_amount: money(P)}));
+ }},
+
+{id: "discount-calculator", icon: "🏷️", name: "Discount Calculator", cat: "Calculators",
+ desc: "Calculate sale prices, discount amounts and how much you save.",
+ fields: [T("price", "Original price", "200"), T("discount", "Discount (%)", "25")],
+ sample: {price: "200", discount: "25"},
+ run: v => {
+   const p = parseFloat(v.price), d = parseFloat(v.discount);
+   if (isNaN(p) || isNaN(d)) throw new Error("Enter price and discount.");
+   const save = p * d / 100, final = p - save;
+   const money = x => x.toLocaleString(undefined, {maximumFractionDigits: 2});
+   return jsonResult({final_price: +final.toFixed(2), you_save: +save.toFixed(2)},
+     stats({final_price: money(final), you_save: money(save), original_price: money(p)}));
+ }},
+
+{id: "tip-calculator", icon: "🧾", name: "Tip Calculator", cat: "Calculators",
+ desc: "Split a restaurant bill with tip between any number of people.",
+ fields: [T("bill", "Bill amount", "120"), SEL("tip", "Tip (%)", ["10", "15", "20", "25"]),
+   T("people", "Number of people", "4")],
+ sample: {bill: "120", tip: "15", people: "4"},
+ run: v => {
+   const bill = parseFloat(v.bill), tip = parseFloat(v.tip), people = Math.max(1, parseInt(v.people, 10) || 1);
+   if (isNaN(bill)) throw new Error("Enter the bill amount.");
+   const tipAmt = bill * tip / 100, total = bill + tipAmt;
+   const money = x => x.toLocaleString(undefined, {maximumFractionDigits: 2});
+   return jsonResult({tip_amount: +tipAmt.toFixed(2), total: +total.toFixed(2), per_person: +(total / people).toFixed(2)},
+     stats({tip_amount: money(tipAmt), total_bill: money(total), per_person: money(total / people)}));
+ }},
+
+{id: "days-between-dates", icon: "📅", name: "Days Between Dates Calculator", cat: "Calculators",
+ desc: "Count exact days, weeks and months between any two dates.",
+ fields: [T("from", "From date (YYYY-MM-DD)", "2026-01-01"), T("to", "To date (YYYY-MM-DD)", "2026-12-31")],
+ sample: {from: "2026-01-01", to: "2026-12-31"},
+ run: v => {
+   const a = new Date(v.from), b = new Date(v.to);
+   if (isNaN(a) || isNaN(b)) throw new Error("Enter dates like 2026-01-01.");
+   const days = Math.round(Math.abs(b - a) / 86400000);
+   return jsonResult({days, weeks: +(days / 7).toFixed(1), months: +(days / 30.44).toFixed(1)},
+     stats({days, weeks: (days / 7).toFixed(1), months: (days / 30.44).toFixed(1), years: (days / 365.25).toFixed(2)}));
+ }},
+
+{id: "unit-converter", icon: "📏", name: "Unit Converter", cat: "Calculators",
+ desc: "Convert length, weight, temperature and data units instantly.",
+ fields: [T("value", "Value", "100"),
+   SEL("unit", "Convert", ["km to miles", "miles to km", "kg to pounds", "pounds to kg",
+     "°C to °F", "°F to °C", "cm to inches", "inches to cm", "MB to GB", "GB to MB", "liters to gallons", "gallons to liters"])],
+ sample: {value: "100", unit: "km to miles"},
+ run: v => {
+   const x = parseFloat(v.value);
+   if (isNaN(x)) throw new Error("Enter a number.");
+   const conv = {"km to miles": x * 0.621371, "miles to km": x * 1.60934,
+     "kg to pounds": x * 2.20462, "pounds to kg": x * 0.453592,
+     "°C to °F": x * 9 / 5 + 32, "°F to °C": (x - 32) * 5 / 9,
+     "cm to inches": x / 2.54, "inches to cm": x * 2.54,
+     "MB to GB": x / 1024, "GB to MB": x * 1024,
+     "liters to gallons": x * 0.264172, "gallons to liters": x * 3.78541};
+   const result = conv[v.unit];
+   const [from, to] = v.unit.split(" to ");
+   return jsonResult({value: x, from, to, result: +result.toFixed(4)},
+     stats({result: x + " " + from + " = " + result.toLocaleString(undefined, {maximumFractionDigits: 4}) + " " + to}));
+ }},
+
+{id: "qr-code-generator", icon: "🔳", name: "QR Code Generator", cat: "Technical",
+ desc: "Create a downloadable QR code for any link, text, phone number or Wi-Fi details.",
+ fields: [T("text", "Link or text", "https://example.com"), SEL("size", "Size", ["256", "512", "1024"])],
+ sample: {text: "https://seo-tools-delta-six.vercel.app/", size: "512"},
+ run: async v => {
+   if (!(v.text || "").trim()) throw new Error("Enter a link or text.");
+   if (!window.qrcode)
+     await loadScript("https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js");
+   const qr = window.qrcode(0, "M");
+   qr.addData(v.text); qr.make();
+   const size = parseInt(v.size, 10);
+   const canvas = document.createElement("canvas");
+   canvas.width = canvas.height = size;
+   const ctx = canvas.getContext("2d");
+   const count = qr.getModuleCount(), cell = size / (count + 8);
+   ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, size, size);
+   ctx.fillStyle = "#000000";
+   for (let r = 0; r < count; r++) for (let c = 0; c < count; c++)
+     if (qr.isDark(r, c)) ctx.fillRect((c + 4) * cell, (r + 4) * cell, Math.ceil(cell), Math.ceil(cell));
+   return new Promise((resolve, reject) => canvas.toBlob(blob => blob
+     ? resolve({html: `<img class="preview-img" alt="QR code" src="${URL.createObjectURL(blob)}"><p>Your QR code is ready — tap Download.</p>`,
+         text: v.text, raw: {text: v.text, size}, download: {name: "qr-code.png", blob}})
+     : reject(new Error("Could not create the QR code.")), "image/png"));
+ }},
+
+{id: "username-generator", icon: "👤", name: "Username Generator", cat: "Content",
+ desc: "Generate unique username ideas for Instagram, TikTok, YouTube and gaming.",
+ fields: [T("word", "Your name or keyword", "amjad"), SEL("style", "Style", ["Cool", "Professional", "Cute", "Gaming"])],
+ sample: {word: "amjad", style: "Cool"},
+ run: v => {
+   const w = (v.word || "user").trim().toLowerCase().replace(/[^a-z0-9]/g, "") || "user";
+   const parts = {"Cool": ["x", "its", "the", "official", "vibes", "zone", "hub", "lab"],
+     "Professional": ["official", "hq", "studio", "media", "consulting", "pro", "group", "works"],
+     "Cute": ["cute", "sweet", "little", "happy", "sunny", "bloom", "bunny", "star"],
+     "Gaming": ["pro", "gamer", "sniper", "legend", "boss", "ninja", "wolf", "king"]}[v.style];
+   const rnd = a => a[Math.floor(Math.random() * a.length)];
+   const out = new Set();
+   while (out.size < 20) {
+     const p = rnd(parts), n = Math.floor(Math.random() * 900 + 10);
+     out.add(rnd([w + p, p + w, w + "_" + p, w + "." + p, w + n, p + "_" + w + n, "its" + w, w + "official"]));
+   }
+   return codeResult([...out].join("\n"));
+ }},
+
+{id: "business-name-generator", icon: "💼", name: "Business Name Generator", cat: "Content",
+ desc: "Generate brandable business and shop name ideas from your keyword.",
+ fields: [T("word", "Keyword", "bee"), T("industry", "Industry (optional)", "tools")],
+ sample: {word: "bee", industry: "tools"},
+ run: v => {
+   const w = (v.word || "").trim();
+   if (!w) throw new Error("Enter a keyword.");
+   const cap = s => s[0].toUpperCase() + s.slice(1);
+   const ind = (v.industry || "").trim();
+   const pre = ["Nova", "Prime", "Bright", "Swift", "Golden", "Urban", "Pure", "Next"];
+   const post = ["Lab", "Hub", "Works", "Studio", "Nest", "Wave", "Forge", "Hive", "Loop", "Spark"];
+   const out = new Set();
+   pre.forEach(p => out.add(p + cap(w)));
+   post.forEach(p => out.add(cap(w) + p));
+   if (ind) { out.add(cap(w) + " " + cap(ind)); out.add(cap(ind) + cap(w) + " Co"); }
+   out.add("The " + cap(w) + " Company"); out.add(cap(w) + " & Co");
+   return codeResult([...out].join("\n"));
+ }},
+
+{id: "hashtag-generator", icon: "＃", name: "Hashtag Generator", cat: "Content",
+ desc: "Generate ready-to-paste hashtags for Instagram, TikTok and social media posts.",
+ fields: [T("topic", "Topic or keyword", "seo tips"), SEL("count", "How many?", ["10", "20", "30"])],
+ sample: {topic: "seo tips", count: "20"},
+ run: v => {
+   const words = (v.topic || "").toLowerCase().match(/[a-z0-9]+/g) || [];
+   if (!words.length) throw new Error("Enter a topic.");
+   const base = words.join("");
+   const suffix = ["tips", "guide", "expert", "community", "daily", "online", "marketing",
+     "growth", "strategy", "forbeginners", "smallbusiness", "entrepreneur", "success",
+     "learning", "tools", "hacks", "pro", "mastery", "journey", "life"];
+   const tags = new Set(["#" + base, ...words.map(w => "#" + w)]);
+   suffix.forEach(s => tags.add("#" + base + s));
+   return codeResult([...tags].slice(0, parseInt(v.count, 10)).join(" "));
+ }},
+
+{id: "color-palette-generator", icon: "🎨", name: "Color Palette Generator", cat: "Images",
+ desc: "Generate beautiful color palettes with HEX codes for websites and designs.",
+ fields: [SEL("mood", "Mood", ["Random", "Warm", "Cool", "Pastel", "Dark"])],
+ sample: {mood: "Cool"},
+ run: v => {
+   const ranges = {"Random": [0, 360], "Warm": [0, 60], "Cool": [160, 280], "Pastel": [0, 360], "Dark": [0, 360]}[v.mood];
+   const base = ranges[0] + Math.random() * (ranges[1] - ranges[0]);
+   const colors = Array.from({length: 5}, (_, i) => {
+     const h = Math.round((base + i * 36) % 360);
+     const s = v.mood === "Pastel" ? 65 : 70;
+     const l = v.mood === "Pastel" ? 82 : v.mood === "Dark" ? 22 + i * 6 : 45 + (i % 3) * 10;
+     const c = document.createElement("canvas").getContext("2d");
+     c.fillStyle = `hsl(${h},${s}%,${l}%)`;
+     return c.fillStyle;
+   });
+   const swatches = colors.map(c =>
+     `<span style="display:inline-block;width:64px;height:64px;border-radius:12px;background:${c};margin:4px" title="${c}"></span>`).join("");
+   return {html: `<p>${swatches}</p>` + pre(colors.join("\n")),
+     text: colors.join("\n"), raw: {colors},
+     download: {name: "color-palette.txt", content: colors.join("\n")}};
+ }},
+
+{id: "uuid-generator", icon: "🆔", name: "UUID Generator", cat: "Technical",
+ desc: "Generate random UUID v4 identifiers for developers and databases.",
+ fields: [SEL("count", "How many?", ["1", "5", "10", "50"]), CHK("upper", "Uppercase")],
+ sample: {count: "5", upper: false},
+ run: v => {
+   const out = Array.from({length: parseInt(v.count, 10)}, () =>
+     v.upper ? crypto.randomUUID().toUpperCase() : crypto.randomUUID()).join("\n");
+   return codeResult(out, [], {name: "uuids.txt", content: out});
+ }},
 ];
 
 /* Export for the Node test-suite; harmless in the browser. */
@@ -1619,8 +1819,8 @@ function showHome() {
   current = null;
   $("#toolView").hidden = true;
   $("#home").hidden = false;
-  setMeta("SEO Tools — 72 Free SEO Tools Online (No Sign-Up)",
-    "72 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
+  setMeta("SEO Tools — 84 Free SEO Tools Online (No Sign-Up)",
+    "84 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid(); renderRecent();
   window.scrollTo(0, 0);
 }
