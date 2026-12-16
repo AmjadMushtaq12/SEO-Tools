@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v4.4.0 — 141 tools.
+/* SEO Tools frontend v4.4.1 — 141 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
