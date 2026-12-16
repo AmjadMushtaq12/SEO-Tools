@@ -1,7 +1,7 @@
 "use strict";
 /* Offline shell: cache static assets, always fetch API calls live. */
-const CACHE = "seo-tools-v2.4.0";
-const ASSETS = ["./", "index.html", "styles.css?v=2.4.0", "app.js?v=2.4.0",
+const CACHE = "seo-tools-v2.5.0";
+const ASSETS = ["./", "index.html", "styles.css?v=2.5.0", "app.js?v=2.5.0",
   "favicon.svg", "manifest.webmanifest", "og-image.svg"];
 
 self.addEventListener("install", event => {
@@ -21,12 +21,25 @@ self.addEventListener("fetch", event => {
   if (event.request.method !== "GET" || url.pathname.startsWith("/api/")) {
     return; // API + POSTs always go to the network
   }
+  const isPage = event.request.mode === "navigate" ||
+    url.pathname.endsWith("/") || url.pathname.endsWith(".html");
+  if (isPage) {
+    // Network-first for pages: always show the newest version online.
+    event.respondWith(fetch(event.request)
+      .then(response => {
+        const copy = response.clone();
+        caches.open(CACHE).then(cache => cache.put(event.request, copy));
+        return response;
+      })
+      .catch(() => caches.match(event.request)
+        .then(cached => cached || caches.match("index.html"))));
+    return;
+  }
   event.respondWith(
     caches.match(event.request).then(cached => cached || fetch(event.request)
       .then(response => {
         const copy = response.clone();
         caches.open(CACHE).then(cache => cache.put(event.request, copy));
         return response;
-      })
-      .catch(() => caches.match("index.html"))));
+      })));
 });
