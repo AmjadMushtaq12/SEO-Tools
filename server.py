@@ -22,6 +22,8 @@ import time
 from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
+import urllib.request
+import urllib.error
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 # Support both layouts: the normal frontend/ + backend/ folders, and a
@@ -70,7 +72,51 @@ def _api(func, *keys):
     return lambda data: func(*[data.get(k, "") for k in keys])
 
 
+def ai_design(data):
+    """Gemini AI design text. Key stays server-side in env var."""
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not key:
+        raise ValueError("AI is not configured yet. You can still design manually below.")
+    topic = str(data.get("topic", "")).strip()[:200]
+    tool = str(data.get("tool", "social media design")).strip()[:80]
+    if len(topic) < 3:
+        raise ValueError("Please describe your design topic first.")
+    prompt = (
+        f"You are a social media designer. Create text for a {tool} about: {topic}. "
+        "Reply ONLY with JSON, no markdown: "
+        '{"headline": "short catchy headline max 6 words", '
+        '"subtext": "short supporting line max 10 words", '
+        '"style": one of ["Ocean","Sunset","Forest","Royal","Rose","Midnight","Gold","Mono"], '
+        '"pattern": one of ["Circles","Diagonal","Grid","None"]}')
+    payload = json.dumps({
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.9, "maxOutputTokens": 200,
+                             "responseMimeType": "application/json"}}).encode()
+    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    req = urllib.request.Request(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+        data=payload, headers={"Content-Type": "application/json",
+                               "x-goog-api-key": key})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            result = json.loads(resp.read())
+        design = json.loads(result["candidates"][0]["content"]["parts"][0]["text"])
+    except urllib.error.HTTPError as e:
+        if e.code == 429:
+            raise ValueError("AI free limit reached for now. Try again later, or design manually below.")
+        raise ValueError("AI could not generate right now. Please try again.")
+    except Exception:
+        raise ValueError("AI could not generate right now. Please try again.")
+    styles = ["Ocean","Sunset","Forest","Royal","Rose","Midnight","Gold","Mono"]
+    patterns = ["Circles","Diagonal","Grid","None"]
+    return {"headline": str(design.get("headline", ""))[:80],
+            "subtext": str(design.get("subtext", ""))[:120],
+            "style": design.get("style") if design.get("style") in styles else "Ocean",
+            "pattern": design.get("pattern") if design.get("pattern") in patterns else "Circles"}
+
+
 API = {
+    "/api/ai-design": ai_design,
     "/api/word-counter": _api(tools.word_stats, "text"),
     "/api/keyword-density": _api(tools.keyword_density, "text", "keyword"),
     "/api/readability": _api(tools.readability, "text"),
