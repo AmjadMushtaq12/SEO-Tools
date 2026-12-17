@@ -2577,7 +2577,7 @@ function showHome() {
   $("#home").hidden = false;
   setMeta("SEO Tools — 141 Free SEO Tools Online (No Sign-Up)",
     "141 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
-  renderNav(); renderGrid(); renderRecent();
+  renderNav(); renderGrid();
   window.scrollTo(0, 0);
 }
 
@@ -2962,6 +2962,7 @@ function openAuth(mode) {
 function closeAuth() { $("#authModal").hidden = true; }
 function authFail(msg) { const e = $("#authError"); e.textContent = msg; e.hidden = false; }
 function initAuth() {
+  if (!$("#authArea") || !document.addEventListener) return;
   renderAuth();
   $("#authClose").addEventListener("click", closeAuth);
   $("#authModal").addEventListener("click", e => { if (e.target.id === "authModal") closeAuth(); });
