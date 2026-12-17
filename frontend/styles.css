@@ -570,3 +570,6 @@ body{overflow-x:hidden}
  .actions .btn,.actions button{flex-basis:100%}
  #signupBtn{padding:10px 11px}
 }
+
+input[type=file]{width:100%;box-sizing:border-box}
+.field{width:100%}
