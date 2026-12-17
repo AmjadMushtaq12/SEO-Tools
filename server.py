@@ -139,8 +139,56 @@ def ai_design(data):
             "pattern": design.get("pattern") if design.get("pattern") in patterns else "Circles"}
 
 
+def ai_text(data):
+    """Gemini paraphrase/summarize. Key server-side only."""
+    key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("gemini_api_key") or "").strip()
+    if not key:
+        raise ValueError("AI is not configured yet.")
+    mode = str(data.get("mode", "")).strip()
+    text = str(data.get("text", "")).strip()[:8000]
+    if mode not in ("paraphrase", "summarize"):
+        raise ValueError("Unknown AI mode.")
+    if len(text) < 20:
+        raise ValueError("Enter at least a sentence or two.")
+    if mode == "paraphrase":
+        prompt = ("Rewrite the following text in fresh, natural words keeping the same meaning. "
+                  "Return only the rewritten text, no explanation:\n\n" + text)
+    else:
+        count = str(data.get("count", "3"))[:2]
+        prompt = (f"Summarize the following text in about {count} clear sentences. "
+                  "Return only the summary, no explanation:\n\n" + text)
+    models = []
+    env_model = (os.environ.get("GEMINI_MODEL") or "").strip()
+    if env_model: models.append(env_model)
+    for m in ("gemini-3.5-flash-lite", "gemini-2.0-flash", "gemini-flash-latest"):
+        if m not in models: models.append(m)
+    last = ""
+    for model in models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        req = urllib.request.Request(url, data=json.dumps(
+            {"contents": [{"parts": [{"text": prompt}]}]}).encode(),
+            headers={"Content-Type": "application/json", "x-goog-api-key": key})
+        try:
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                payload = json.loads(resp.read().decode())
+            out = payload["candidates"][0]["content"]["parts"][0]["text"].strip()
+            if out: return {"result": out, "mode": mode}
+            last = "AI returned empty text."
+        except urllib.error.HTTPError as exc:
+            detail = ""
+            try: detail = json.loads(exc.read().decode())["error"]["message"][:200]
+            except Exception: pass
+            if exc.code == 429:
+                raise ValueError("Free AI limit reached for now. Try again later.")
+            last = f"AI error (Gemini {exc.code}): {detail}"
+            if exc.code not in (400, 404, 500, 503): break
+        except Exception as exc:
+            last = f"AI request failed: {exc}"
+    raise ValueError(last or "AI request failed. Try again.")
+
 API = {
     "/api/ai-design": ai_design,
+    "/api/ai-text": ai_text,
     "/api/word-counter": _api(tools.word_stats, "text"),
     "/api/keyword-density": _api(tools.keyword_density, "text", "keyword"),
     "/api/readability": _api(tools.readability, "text"),

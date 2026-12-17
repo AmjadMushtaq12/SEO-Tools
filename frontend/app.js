@@ -842,8 +842,8 @@ const TOOLS = [
    if (r.sitemap.sample_urls && r.sitemap.sample_urls.length)
      html += "<h4>Sample URLs</h4>" + pre(r.sitemap.sample_urls.join("\n"));
    return jsonResult(r, html); }},
-{id: "long-tail-keywords", icon: "🌱", name: "Long-Tail Keyword Generator", cat: "Keywords",
- desc: "Generate long-tail keyword ideas from a seed keyword using questions, modifiers and intent words.",
+{id: "long-tail-keywords", icon: "🌱", name: "Keyword Ideas Generator", cat: "Keywords",
+ desc: "Generate keyword ideas (ideas only, no search-volume data) from a seed keyword using questions, modifiers and intent words.",
  fields: [T("keyword", "Seed keyword", "e.g. seo tools"), T("topic", "Audience / place (optional)", "e.g. small business")],
  sample: {keyword: "seo tools", topic: "small business"},
  run: v => {
@@ -859,42 +859,23 @@ const TOOLS = [
  }},
 
 {id: "text-summarizer", icon: "✂️", name: "Text Summarizer", cat: "Content",
- desc: "Summarize long text into its most important sentences, instantly in your browser.",
+ desc: "Summarize long text with real AI (Gemini) into clear key sentences.",
  fields: [TA("text", "Your text"), SEL("count", "Summary sentences", ["3", "5", "8"])],
  sample: {text: SAMPLE_TEXT, count: "3"},
- run: v => {
-   const sentences = (v.text || "").match(/[^.!?\n]+[.!?]+/g) || [];
-   if (sentences.length < 2) throw new Error("Enter at least 2 sentences.");
-   const freq = {};
-   (v.text.toLowerCase().match(/[a-z0-9]+/g) || []).forEach(w => { if (w.length > 3) freq[w] = (freq[w] || 0) + 1; });
-   const scored = sentences.map((s, i) => ({s: s.trim(), i,
-     score: (s.toLowerCase().match(/[a-z0-9]+/g) || []).reduce((n, w) => n + (freq[w] || 0), 0)}));
-   const keep = scored.sort((a, b) => b.score - a.score)
-     .slice(0, parseInt(v.count, 10)).sort((a, b) => a.i - b.i);
-   const summary = keep.map(x => x.s).join(" ");
-   return codeResult(summary, [], {name: "summary.txt", content: summary});
+ run: async v => {
+   if ((v.text || "").trim().length < 20) throw new Error("Enter at least a sentence or two.");
+   const r = await api("/api/ai-text", {mode: "summarize", text: v.text, count: v.count});
+   return codeResult(r.result, [], {name: "summary.txt", content: r.result});
  }},
 
 {id: "paraphrasing-tool", icon: "🔄", name: "Paraphrasing Tool", cat: "Content",
- desc: "Rewrite sentences with simpler synonyms to say the same thing in fresh words.",
+ desc: "Rewrite text in fresh, natural words with real AI (Gemini), same meaning.",
  fields: [TA("text", "Your text")],
  sample: {text: "This is a very good and important tool to help you improve your website quickly."},
- run: v => {
-   if (!(v.text || "").trim()) throw new Error("Enter some text.");
-   const syn = {good: "great", very: "really", important: "essential", help: "support",
-     improve: "enhance", quickly: "fast", big: "large", small: "compact", make: "create",
-     use: "utilize", show: "display", get: "receive", buy: "purchase", free: "no-cost",
-     easy: "simple", hard: "difficult", fast: "quick", new: "fresh", best: "top",
-     many: "numerous", often: "frequently", start: "begin", end: "finish", need: "require"};
-   let changed = 0;
-   const out = v.text.replace(/[A-Za-z]+/g, w => {
-     const s = syn[w.toLowerCase()];
-     if (!s) return w;
-     changed++;
-     return w[0] === w[0].toUpperCase() ? s[0].toUpperCase() + s.slice(1) : s;
-   });
-   return codeResult(out, changed ? [] : ["No common words found to rewrite — try different text."],
-     {name: "paraphrased.txt", content: out});
+ run: async v => {
+   if ((v.text || "").trim().length < 20) throw new Error("Enter at least a sentence or two.");
+   const r = await api("/api/ai-text", {mode: "paraphrase", text: v.text});
+   return codeResult(r.result, [], {name: "paraphrased.txt", content: r.result});
  }},
 
 {id: "small-text-generator", icon: "ᵃ", name: "Small Text Generator", cat: "Content",
@@ -2125,7 +2106,7 @@ const TOOLS = [
    return codeResult(content, [`${words} words, ${v.text.length} characters.`],
      {name: ((v.title || "note").toLowerCase().replace(/[^a-z0-9]+/g, "-") || "note") + ".txt", content});
  }},
-{id: "plagiarism-checker", icon: "🕵️", name: "Plagiarism Checker", cat: "Content",
+{id: "plagiarism-checker", hidden: true, icon: "🕵️", name: "Plagiarism Checker", cat: "Content",
  desc: "Check text for copied content: exact-phrase web search links for every sentence, plus similarity score against a source text.",
  fields: [TA("text", "Your text to check"),
    TA("source", "Source text to compare (optional — paste the original if you have it)")],
@@ -2516,7 +2497,7 @@ function renderGrid() {
   const seo = document.querySelector("#home .seo-content");
   if (seo) seo.hidden = !!filtering;
   if (filtering) $("#recentWrap").hidden = true; else renderRecent();
-  const list = TOOLS.filter(t =>
+  const list = VISIBLE_TOOLS.filter(t =>
     (activeCat === "All" || t.cat === activeCat ||
      (activeCat === "★ Favorites" && favorites.includes(t.id))) &&
     (t.name + " " + t.desc + " " + t.cat).toLowerCase().includes(q));
@@ -2622,10 +2603,11 @@ function collectValues() {
 
 /* Instant live results: fast in-browser tools update as the user types,
    with no loading spinner. Server/file tools still use the Run button. */
+const VISIBLE_TOOLS = TOOLS.filter(t => !t.hidden);
 const LIVE_TOOLS = new Set([
   "case", "slug", "utm", "meta-generator", "og-generator", "schema", "serp",
   "robots", "sitemap", "url-codec", "html-minifier", "long-tail-keywords",
-  "text-summarizer", "paraphrasing-tool", "small-text-generator",
+  "small-text-generator",
   "invisible-character", "citation-generator", "remove-duplicate-lines",
   "sort-lines", "find-and-replace", "lorem-ipsum-generator",
   "password-generator", "hash-generator", "base64-codec", "text-to-binary",

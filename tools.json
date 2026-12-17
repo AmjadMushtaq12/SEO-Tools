@@ -1,5 +1,5 @@
 {
- "count": 141,
+ "count": 140,
  "tools": [
   {
    "name": "Website SEO Audit",
@@ -227,7 +227,7 @@
    "testStatus": "automated-sample-or-browser"
   },
   {
-   "name": "Long-Tail Keyword Generator",
+   "name": "Keyword Ideas Generator",
    "category": "Keywords",
    "url": "/tools/long-tail-keywords/",
    "description": "Generate long-tail keyword ideas from a seed keyword using questions, modifiers and intent words.",
@@ -944,15 +944,6 @@
    "description": "Write notes online with live word count, then download as a text file.",
    "status": "functional",
    "processing": "browser",
-   "testStatus": "automated-sample-or-browser"
-  },
-  {
-   "name": "Plagiarism Checker",
-   "category": "Content",
-   "url": "/tools/plagiarism-checker/",
-   "description": "Check text for copied content: exact-phrase web search links for every sentence, plus similarity score against a source text.",
-   "status": "functional",
-   "processing": "server",
    "testStatus": "automated-sample-or-browser"
   },
   {

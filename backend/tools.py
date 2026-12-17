@@ -1280,7 +1280,14 @@ def whois_lookup(domain):
             and not _parse_whois(raw)["registrar"]:
         raise ValueError("No WHOIS record found — the domain may be unregistered.")
     result = {"domain": host, "whois_server": server}
-    result.update(_parse_whois(raw))
+    parsed = _parse_whois(raw)
+    if not parsed.get("created"):
+        m = re.search(r"(?im)^created:\s*(\S+)", raw)
+        if m: parsed["created"] = m.group(1)
+    if not parsed.get("registrant_org"):
+        m = re.search(r"(?im)^organisation:\s*(.+)$", raw)
+        if m: parsed["registrant_org"] = m.group(1).strip()
+    result.update(parsed)
     result["raw"] = raw.strip()[:8000]
     return result
 
