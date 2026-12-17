@@ -94,7 +94,7 @@ def ai_design(data):
                              "responseMimeType": "application/json"}}).encode()
     models = [os.environ.get("GEMINI_MODEL", ""), "gemini-2.0-flash",
               "gemini-2.0-flash-lite", "gemini-flash-latest",
-              "gemini-2.5-flash-lite", "gemini-1.5-flash"]
+              "gemini-2.5-flash-lite"]
     result = None
     last_exc = None
     for model in [m for m in models if m]:
@@ -103,7 +103,7 @@ def ai_design(data):
             data=payload, headers={"Content-Type": "application/json",
                                    "x-goog-api-key": key})
         try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
+            with urllib.request.urlopen(req, timeout=12) as resp:
                 result = json.loads(resp.read())
             break
         except urllib.error.HTTPError as e:
