@@ -2809,6 +2809,81 @@ function setupWordCounter(restore) {
   });
 }
 
+
+/* Image Resizer: drag-to-resize edit preview, fields stay in sync */
+function setupImageResizer() {
+  const fileEl = $("#f_file"), wEl = $("#f_width"), hEl = $("#f_height");
+  if (!fileEl || !wEl || !hEl) return;
+  let box = $("#resizeEditor");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "resizeEditor"; box.hidden = true;
+    box.innerHTML = `<p class="resize-hint">✋ Drag the corner handle to resize — width and height update automatically. Aspect ratio stays locked.</p>
+      <div class="resize-stage"><div class="resize-frame" id="resizeFrame">
+        <img id="resizeImg" alt="Your image preview">
+        <span class="resize-size" id="resizeSize"></span>
+        <span class="resize-handle" id="resizeHandle" role="slider" aria-label="Drag to resize image" tabindex="0"></span>
+      </div></div>`;
+    fileEl.closest(".field")?.after(box) || $("#fields").appendChild(box);
+  }
+  let natW = 0, natH = 0, scale = 1;
+  const frame = $("#resizeFrame"), img = $("#resizeImg"), label = $("#resizeSize");
+  function show(w, h) {
+    const stageW = Math.min(box.clientWidth || 560, 560);
+    scale = Math.min(1, stageW / w, 420 / h);
+    frame.style.width = Math.max(60, w * scale) + "px";
+    frame.style.height = Math.max(45, h * scale) + "px";
+    label.textContent = Math.round(w) + " × " + Math.round(h) + " px";
+  }
+  function fromFields() {
+    if (!natW) return;
+    let w = parseInt(wEl.value, 10) || natW;
+    let h = parseInt(hEl.value, 10) || Math.round(w * natH / natW);
+    show(w, h);
+  }
+  fileEl.addEventListener("change", () => {
+    const f = fileEl.files[0]; if (!f) return;
+    const url = URL.createObjectURL(f);
+    img.onload = () => {
+      natW = img.naturalWidth; natH = img.naturalHeight;
+      wEl.value = natW; hEl.value = natH;
+      box.hidden = false; show(natW, natH);
+    };
+    img.src = url;
+  });
+  wEl.addEventListener("input", () => {
+    if (!natW) return;
+    const w = parseInt(wEl.value, 10);
+    if (w > 0) { hEl.value = Math.round(w * natH / natW); fromFields(); }
+  });
+  hEl.addEventListener("input", () => {
+    if (!natW) return;
+    const h = parseInt(hEl.value, 10);
+    if (h > 0) { wEl.value = Math.round(h * natW / natH); fromFields(); }
+  });
+  const handle = $("#resizeHandle");
+  let drag = null;
+  handle.addEventListener("pointerdown", e => {
+    e.preventDefault(); handle.setPointerCapture(e.pointerId);
+    drag = { x: e.clientX, w: parseInt(wEl.value, 10) || natW };
+  });
+  handle.addEventListener("pointermove", e => {
+    if (!drag || !natW) return;
+    const dx = (e.clientX - drag.x) / (scale || 1);
+    const w = Math.max(16, Math.min(8000, Math.round(drag.w + dx)));
+    wEl.value = w; hEl.value = Math.round(w * natH / natW); show(w, +hEl.value);
+  });
+  const end = () => { drag = null; };
+  handle.addEventListener("pointerup", end);
+  handle.addEventListener("pointercancel", end);
+  handle.addEventListener("keydown", e => {
+    if (!natW || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
+    e.preventDefault();
+    const w = Math.max(16, (parseInt(wEl.value, 10) || natW) + (e.key === "ArrowRight" ? 10 : -10));
+    wEl.value = w; hEl.value = Math.round(w * natH / natW); show(w, +hEl.value);
+  });
+}
+
 function openTool(id) {
   current = TOOLS.find(t => t.id === id);
   if (!current) { showHome(); return; }
@@ -2827,6 +2902,7 @@ function openTool(id) {
   renderFields({});
   renderToolInfo(current);
   if (current.id === "word-counter") setupWordCounter(true);
+  if (current.id === "image-resizer") setupImageResizer();
   else $("#liveStats").innerHTML = "";
   window.scrollTo(0, 0);
 }
