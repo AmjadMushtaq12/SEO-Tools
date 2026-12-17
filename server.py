@@ -93,7 +93,8 @@ def ai_design(data):
         "generationConfig": {"temperature": 0.9, "maxOutputTokens": 200,
                              "responseMimeType": "application/json"}}).encode()
     models = [os.environ.get("GEMINI_MODEL", ""), "gemini-2.0-flash",
-              "gemini-flash-latest", "gemini-2.5-flash-lite"]
+              "gemini-2.0-flash-lite", "gemini-flash-latest",
+              "gemini-2.5-flash-lite", "gemini-1.5-flash"]
     result = None
     last_exc = None
     for model in [m for m in models if m]:
@@ -109,7 +110,7 @@ def ai_design(data):
             last_exc = e
             if e.code == 429:
                 raise ValueError("AI free limit reached for now. Try again later, or design manually below.")
-            if e.code not in (404, 400):
+            if e.code not in (404, 400, 503, 500):
                 detail = ""
                 try:
                     detail = json.loads(e.read())["error"]["message"][:160]
