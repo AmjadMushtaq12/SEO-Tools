@@ -92,9 +92,8 @@ def ai_design(data):
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.9, "maxOutputTokens": 200,
                              "responseMimeType": "application/json"}}).encode()
-    models = [os.environ.get("GEMINI_MODEL", ""), "gemini-2.0-flash",
-              "gemini-2.0-flash-lite", "gemini-flash-latest",
-              "gemini-2.5-flash-lite"]
+    models = [os.environ.get("GEMINI_MODEL", ""), "gemini-3.5-flash-lite",
+              "gemini-2.0-flash", "gemini-flash-latest"]
     result = None
     last_exc = None
     for model in [m for m in models if m]:
