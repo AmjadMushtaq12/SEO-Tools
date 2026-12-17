@@ -2945,7 +2945,7 @@ function openTool(id) {
   $("#copyBtn").hidden = $("#downloadBtn").hidden = $("#exportBtn").hidden = true;
   $("#sampleBtn").hidden = !current.sample;
   renderFields({});
-  $("#runBtn").hidden = LIVE_TOOLS.has(current.id);
+  $("#runBtn").hidden = LIVE_TOOLS.has(current.id) || current.id === "word-counter";
   renderToolInfo(current);
   if (current.id === "word-counter") setupWordCounter(true);
   if (current.id === "image-resizer") setupImageResizer();
@@ -3072,7 +3072,7 @@ function setupSearchSuggest() {
     }
     box.hidden = false; input.setAttribute("aria-expanded", "true"); active = -1;
   }
-  input.addEventListener("input", open);
+  input.addEventListener("input", () => { if (input.value && activeCat !== "All") { activeCat = "All"; syncCatPills(); renderGrid(); } open(); });
   input.addEventListener("focus", open);
   input.addEventListener("keydown", e => {
     if (box.hidden) return;

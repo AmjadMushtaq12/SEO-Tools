@@ -623,3 +623,6 @@ body.dark .suggest-item{color:#fff}
 body.dark .ai-panel{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18)}
 body.dark .ai-status{color:#e5e7eb}
 @media(max-width:560px){#aiGenerateBtn{flex:1 1 100%;justify-content:center}}
+
+[hidden]{display:none!important}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
