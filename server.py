@@ -166,7 +166,7 @@ def ai_text(data):
     for model in models:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         req = urllib.request.Request(url, data=json.dumps(
-            {"contents": [{"parts": [{"text": prompt}]}]}).encode(),
+            {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"maxOutputTokens": 2048, "temperature": 0.7}}).encode(),
             headers={"Content-Type": "application/json", "x-goog-api-key": key})
         try:
             with urllib.request.urlopen(req, timeout=25) as resp:
