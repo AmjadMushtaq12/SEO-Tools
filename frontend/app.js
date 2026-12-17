@@ -2575,7 +2575,7 @@ function showHome() {
   current = null;
   $("#toolView").hidden = true;
   $("#home").hidden = false;
-  setMeta("SEO Tools — 141 Free SEO Tools Online (No Sign-Up)",
+  setMeta("141 Free Online Tools — SEO, PDF, Image & Design | TinyBeeLab",
     "141 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid();
   window.scrollTo(0, 0);
