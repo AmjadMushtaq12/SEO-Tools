@@ -104,7 +104,7 @@ def ai_design(data):
     except urllib.error.HTTPError as e:
         if e.code == 429:
             raise ValueError("AI free limit reached for now. Try again later, or design manually below.")
-        raise ValueError("AI could not generate right now. Please try again.")
+        raise ValueError(f"AI could not generate right now (Gemini {e.code}). Please try again.")
     except Exception:
         raise ValueError("AI could not generate right now. Please try again.")
     styles = ["Ocean","Sunset","Forest","Royal","Rose","Midnight","Gold","Mono"]
