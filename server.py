@@ -186,9 +186,57 @@ def ai_text(data):
             last = f"AI request failed: {exc}"
     raise ValueError(last or "AI request failed. Try again.")
 
+def page_speed(data):
+    """Real Google PageSpeed Insights. Key server-side only; honest error if absent."""
+    key=(os.environ.get("PAGESPEED_API_KEY") or os.environ.get("pagespeed_api_key") or "").strip()
+    if not key:
+        raise ValueError("Real PageSpeed is not configured yet.")
+    url=tools.normalize_url(str(data.get("url","")).strip())
+    from urllib.parse import urlparse, urlencode
+    host=(urlparse(url).hostname or "").lower()
+    if host in ("localhost",) or tools._is_private_literal(host):
+        raise ValueError("Private/local addresses are blocked for safety.")
+    strategy=str(data.get("strategy","Mobile")).strip().lower()
+    if strategy not in ("mobile","desktop"): strategy="mobile"
+    q=urlencode([("url",url),("strategy",strategy),("key",key)]+[("category",c) for c in ("performance","accessibility","best-practices","seo")])
+    req=urllib.request.Request("https://www.googleapis.com/pagespeedonline/v5/runPagespeed?"+q,headers={"Accept":"application/json"})
+    try:
+        with urllib.request.urlopen(req,timeout=55) as resp:
+            payload=json.loads(resp.read().decode())
+    except urllib.error.HTTPError as e:
+        detail=""
+        try: detail=json.loads(e.read().decode())["error"]["message"][:200]
+        except Exception: pass
+        if e.code==429: raise ValueError("Google PageSpeed free limit reached for now. Try again later.")
+        raise ValueError(f"PageSpeed error (Google {e.code}): {detail}")
+    except Exception as e:
+        raise ValueError(f"PageSpeed request failed: {e}")
+    lh=payload.get("lighthouseResult") or {}
+    cats=lh.get("categories") or {}; audits=lh.get("audits") or {}
+    def score(k):
+        v=(cats.get(k) or {}).get("score")
+        return round(v*100) if isinstance(v,(int,float)) else None
+    def metric(k):
+        a=audits.get(k) or {}; return a.get("displayValue") or ""
+    opps=[]
+    for a in audits.values():
+        d=a.get("details") or {}
+        if d.get("type")=="opportunity" and (a.get("score") is not None and a.get("score")<0.9):
+            opps.append({"title":a.get("title",""),"savings":a.get("displayValue","")})
+    return {"url":payload.get("id") or url,"strategy":strategy,"source":"Google PageSpeed Insights (real Lighthouse data)",
+      "performance":score("performance"),"accessibility":score("accessibility"),
+      "best_practices":score("best-practices"),"seo":score("seo"),
+      "first_contentful_paint":metric("first-contentful-paint"),
+      "largest_contentful_paint":metric("largest-contentful-paint"),
+      "total_blocking_time":metric("total-blocking-time"),
+      "cumulative_layout_shift":metric("cumulative-layout-shift"),
+      "speed_index":metric("speed-index"),"opportunities":opps[:6]}
+
+
 API = {
     "/api/ai-design": ai_design,
     "/api/ai-text": ai_text,
+    "/api/page-speed": page_speed,
     "/api/word-counter": _api(tools.word_stats, "text"),
     "/api/keyword-density": _api(tools.keyword_density, "text", "keyword"),
     "/api/readability": _api(tools.readability, "text"),

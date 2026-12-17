@@ -1789,27 +1789,28 @@ const TOOLS = [
  }},
 
 {id: "page-speed-checker", icon: "⚡", name: "Page Speed Checker", cat: "Analysis",
- desc: "Estimate page speed from response time and page size, with improvement tips.",
- fields: [URLF("url", "Website URL")],
- sample: {url: "https://example.com"},
+ desc: "Real Google PageSpeed scores (Performance, Accessibility, Best Practices, SEO) and Core Web Vitals for any website.",
+ fields: [URLF("url", "Website URL"), SEL("strategy", "Device", ["Mobile", "Desktop"])],
+ sample: {url: "https://example.com", strategy: "Mobile"},
  run: async v => {
-   const r = await api("/api/meta-analyzer", v);
-   let score = 100;
-   if (r.response_time_ms > 1000) score -= 30; else if (r.response_time_ms > 500) score -= 15;
-   else if (r.response_time_ms > 200) score -= 5;
-   if (r.page_size_kb > 3000) score -= 30; else if (r.page_size_kb > 1500) score -= 15;
-   else if (r.page_size_kb > 500) score -= 5;
-   const tips = [];
-   if (r.response_time_ms > 500) tips.push("Server response is slow — consider faster hosting or caching.");
-   if (r.page_size_kb > 1500) tips.push("Page HTML is large — compress images and minify code.");
-   if (!tips.length) tips.push("Response time and page size look healthy.");
-   return jsonResult({...r, speed_score: score},
-     stats({speed_score: score + " / 100 (estimate)", response_time: r.response_time_ms + " ms",
-       page_size: r.page_size_kb + " KB"}) +
-     "<h3>Tips</h3><ul>" + tips.map(t => `<li>${esc(t)}</li>`).join("") + "</ul>" +
-     '<p class="muted">Estimate based on server response and HTML size. For full Core Web Vitals, use Google PageSpeed Insights.</p>');
+   try {
+     const r = await api("/api/page-speed", v);
+     const opps = (r.opportunities || []).map(o => `<li>${esc(o.title)}${o.savings ? " — " + esc(o.savings) : ""}</li>`).join("");
+     return jsonResult(r, stats({performance: (r.performance ?? "—") + " / 100", accessibility: (r.accessibility ?? "—") + " / 100",
+       best_practices: (r.best_practices ?? "—") + " / 100", seo: (r.seo ?? "—") + " / 100",
+       largest_contentful_paint: r.largest_contentful_paint || "—", cumulative_layout_shift: r.cumulative_layout_shift || "—"}) +
+       (opps ? "<h3>Top improvements (Google)</h3><ul>" + opps + "</ul>" : "") +
+       '<p class="muted">Real data from Google PageSpeed Insights (Lighthouse), ' + esc(r.strategy || "mobile") + ' test. Takes up to a minute.</p>');
+   } catch (e) {
+     if (!/not configured/i.test(e.message || "")) throw e;
+     const r = await api("/api/meta-analyzer", v);
+     let score = 100;
+     if (r.response_time_ms > 1000) score -= 30; else if (r.response_time_ms > 500) score -= 15; else if (r.response_time_ms > 200) score -= 5;
+     if (r.page_size_kb > 3000) score -= 30; else if (r.page_size_kb > 1500) score -= 15; else if (r.page_size_kb > 500) score -= 5;
+     return jsonResult({...r, speed_score: score}, stats({speed_score: score + " / 100 (estimate)", response_time: r.response_time_ms + " ms", page_size: r.page_size_kb + " KB"}) +
+       '<p class="muted">Estimate only — real Google PageSpeed is not configured yet.</p>');
+   }
  }},
-
 {id: "http-headers-checker", icon: "🧾", name: "HTTP Headers Checker", cat: "Technical",
  desc: "View all HTTP response headers and check security headers of any website.",
  fields: [URLF("url", "Website URL")],
@@ -2530,7 +2531,7 @@ function renderGrid() {
 }
 
 function renderRecent() {
-  const items = recent.map(id => TOOLS.find(t => t.id === id)).filter(Boolean);
+  const items = recent.map(id => TOOLS.find(t => t.id === id && !t.hidden)).filter(Boolean);
   $("#recentWrap").hidden = !items.length;
   $("#recent").innerHTML = items.map(t =>
     `<a href="#/tool/${t.id}">${t.icon} ${esc(t.name)}</a>`).join("");
@@ -2622,7 +2623,7 @@ const LIVE_TOOLS = new Set([
   "css-minifier", "markdown-to-html", "html-entity-encoder",
   "fake-data-generator", "emoji-picker", "roman-numeral-converter",
   "number-to-words", "word-frequency-counter", "mac-address-generator",
-  "online-notepad", "plagiarism-checker", "favicon-generator",
+  "online-notepad", "favicon-generator",
   "qr-code-generator", "what-is-my-browser",
   "facebook-cover-maker", "youtube-banner-maker", "twitch-banner-maker", "linkedin-banner-maker", "facebook-event-cover-maker", "soundcloud-banner-maker", "twitter-header-maker", "pinterest-board-cover-maker", "zoom-background-maker", "etsy-banner-maker", "tumblr-banner-maker", "instagram-post-maker", "instagram-story-maker", "facebook-post-maker", "facebook-story-maker", "facebook-ad-maker", "twitter-post-maker", "linkedin-post-maker", "pinterest-pin-maker", "tiktok-video-cover-maker", "instagram-reel-cover-maker", "youtube-shorts-cover-maker", "youtube-thumbnail-maker", "whatsapp-story-maker", "snapchat-design-maker", "facebook-profile-picture-maker", "instagram-profile-picture-maker", "linkedin-profile-picture-maker", "pinterest-profile-picture-maker", "soundcloud-profile-picture-maker", "tumblr-profile-picture-maker", "twitch-profile-picture-maker", "youtube-channel-icon-maker"
 ]);
@@ -2692,7 +2693,7 @@ const CAT_USES = {
   "Technical": "Use it to keep search engines able to crawl, index and trust your website, and to catch technical problems early."
 };
 function renderToolInfo(t) {
-  const related = TOOLS.filter(x => x.cat === t.cat && x.id !== t.id).slice(0, 4);
+  const related = VISIBLE_TOOLS.filter(x => x.cat === t.cat && x.id !== t.id).slice(0, 4);
   $("#toolInfo").innerHTML =
     `<h2>What is the ${esc(t.name)} used for?</h2>
      <p>${esc(t.desc)} ${esc(CAT_USES[t.cat] || "")}</p>
@@ -2912,7 +2913,7 @@ function setupAiDesign() {
 }
 
 function openTool(id) {
-  current = TOOLS.find(t => t.id === id);
+  current = TOOLS.find(t => t.id === id && !t.hidden);
   if (!current) { showHome(); return; }
   lastResult = null;
   recent = [id, ...recent.filter(r => r !== id)].slice(0, 6);
@@ -3043,7 +3044,7 @@ function setupSearchSuggest() {
     const q = input.value.trim().toLowerCase();
     clear.hidden = !input.value;
     if (!q) return close();
-    items = TOOLS.filter(t => (t.name + " " + t.desc + " " + t.cat).toLowerCase().includes(q)).slice(0, 7);
+    items = VISIBLE_TOOLS.filter(t => (t.name + " " + t.desc + " " + t.cat).toLowerCase().includes(q)).slice(0, 7);
     if (!items.length) {
       box.innerHTML = '<p class="suggest-empty">No tools match — try “pdf”, “keyword” or “image”.</p>';
     } else {
