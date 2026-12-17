@@ -2948,9 +2948,9 @@ function openTool(id) {
   renderToolInfo(current);
   if (current.id === "word-counter") setupWordCounter(true);
   if (current.id === "image-resizer") setupImageResizer();
+  if (current.id !== "word-counter") $("#liveStats").innerHTML = "";
   if (current.cat === "Design") setupAiDesign();
   else { const ap = $("#aiDesignPanel"); if (ap) ap.remove(); }
-  else $("#liveStats").innerHTML = "";
   window.scrollTo(0, 0);
 }
 
