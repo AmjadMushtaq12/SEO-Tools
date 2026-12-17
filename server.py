@@ -74,7 +74,7 @@ def _api(func, *keys):
 
 def ai_design(data):
     """Gemini AI design text. Key stays server-side in env var."""
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("gemini_api_key") or "").strip()
     if not key:
         raise ValueError("AI is not configured yet. You can still design manually below.")
     topic = str(data.get("topic", "")).strip()[:200]
