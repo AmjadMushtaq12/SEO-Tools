@@ -2819,7 +2819,7 @@ function openTool(id) {
   $("#toolView").hidden = false;
   $("#toolTitle").textContent = current.icon + " " + current.name;
   $("#toolDesc").textContent = current.desc;
-  setMeta(current.name + " — Free Online Tool | SEO Tools",
+  setMeta(current.name + " Online Free — No Sign-Up | TinyBeeLab",
     current.desc + " Free online, no sign-up.", "/tools/" + current.id + "/");
   $("#result").innerHTML = "";
   $("#copyBtn").hidden = $("#downloadBtn").hidden = $("#exportBtn").hidden = true;
@@ -2835,7 +2835,9 @@ async function runCurrent() {
   if (!current) return;
   const button = $("#runBtn");
   button.disabled = true;
-  button.textContent = "Running…";
+  button.classList.add("is-loading");
+  button.innerHTML = '<span class="btn-spinner"></span>Running…';
+  showLoadBar();
   const spinnerTimer = setTimeout(() => {
     $("#result").innerHTML =
       '<p><span class="spinner"></span>Running — live checks can take a few seconds…</p>';
@@ -2855,7 +2857,9 @@ async function runCurrent() {
     $("#copyBtn").hidden = $("#downloadBtn").hidden = $("#exportBtn").hidden = true;
   } finally {
     clearTimeout(spinnerTimer);
+    hideLoadBar();
     button.disabled = false;
+    button.classList.remove("is-loading");
     button.textContent = "Run tool";
   }
 }
@@ -2901,10 +2905,18 @@ $("#exportBtn").addEventListener("click", () => {
     [JSON.stringify(lastResult.raw, null, 2)], {type: "application/json"}));
 });
 
+function showLoadBar() { const b = $("#loadBar"); if (b) { b.classList.remove("done"); b.classList.add("on"); } }
+function hideLoadBar() { const b = $("#loadBar"); if (b) { b.classList.add("done"); setTimeout(() => b.classList.remove("on", "done"), 350); } }
+function syncCatPills() {
+  document.querySelectorAll("#catNav button").forEach(btn =>
+    btn.classList.toggle("active", btn.dataset.cat === activeCat));
+}
 function route() {
+  showLoadBar();
+  setTimeout(hideLoadBar, 450);
   const match = location.hash.match(/^#\/tool\/([\w-]+)/);
   const cat = location.hash.match(/^#\/category\/(.+)$/);
-  if (match) openTool(match[1]);
+  if (match) { openTool(match[1]); if (current) { activeCat = current.cat; syncCatPills(); } }
   else {
     if (cat) activeCat = decodeURIComponent(cat[1]);
     showHome();

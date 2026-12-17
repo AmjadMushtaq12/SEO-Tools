@@ -496,3 +496,18 @@ body.dark .auth-ghost{background:transparent;color:#e5e7eb;border-color:rgba(255
 body.dark .auth-card{background:#1f2937}
 body.dark .auth-card label{color:#e5e7eb}
 @media(max-width:640px){.auth-ghost{padding:8px 12px}button.start-pill{padding:10px 14px}.auth-user{display:none}}
+
+/* Loading indicators */
+#loadBar{position:fixed;top:0;left:0;height:4px;width:0;z-index:200;opacity:0;
+ background:linear-gradient(90deg,#ef4444,#db2777,#f97316);transition:width .45s ease,opacity .3s}
+#loadBar.on{width:82%;opacity:1}
+#loadBar.done{width:100%;opacity:0}
+.btn-spinner{display:inline-block;width:16px;height:16px;margin-right:9px;vertical-align:-3px;
+ border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;
+ animation:btnSpin .7s linear infinite}
+@keyframes btnSpin{to{transform:rotate(360deg)}}
+button.is-loading{opacity:.85;cursor:wait;pointer-events:none}
+.spinner{border-color:#fecaca!important;border-top-color:#ef4444!important}
+.skeleton{background:linear-gradient(90deg,#f3f4f6,#fdf2f8,#f3f4f6);background-size:200% 100%;
+ animation:skel 1.2s infinite;border-radius:14px;min-height:90px}
+@keyframes skel{to{background-position:-200% 0}}
