@@ -2884,6 +2884,51 @@ function setupImageResizer() {
   });
 }
 
+
+/* AI Design generator (Gemini via secure server API) */
+function setupAiDesign() {
+  if ($("#aiDesignPanel")) return;
+  const panel = document.createElement("div");
+  panel.id = "aiDesignPanel"; panel.className = "ai-panel";
+  panel.innerHTML = `<label for="aiTopic">✨ Describe your design — AI writes the text & picks colors</label>
+    <div class="ai-row">
+      <input id="aiTopic" type="text" maxlength="200"
+        placeholder="e.g. Ramadan sale for my shoe shop, 50% off">
+      <button id="aiGenerateBtn" type="button">✨ Generate</button>
+    </div>
+    <p id="aiStatus" class="ai-status" aria-live="polite"></p>`;
+  $("#fields").before(panel);
+  $("#aiGenerateBtn").addEventListener("click", async () => {
+    const topic = $("#aiTopic").value.trim();
+    const status = $("#aiStatus"), btn = $("#aiGenerateBtn");
+    if (topic.length < 3) { status.textContent = "Please describe your design first."; return; }
+    btn.disabled = true;
+    btn.innerHTML = '<span class="btn-spinner"></span>Creating…';
+    status.textContent = "⏳ AI is creating your design…";
+    showLoadBar();
+    try {
+      const res = await fetch("/api/ai-design", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({topic, tool: current.name})});
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "AI failed");
+      if ($("#f_headline")) $("#f_headline").value = data.headline;
+      if ($("#f_subtext")) $("#f_subtext").value = data.subtext;
+      if ($("#f_style")) $("#f_style").value = data.style;
+      if ($("#f_pattern")) $("#f_pattern").value = data.pattern;
+      status.textContent = "✅ Design created! Edit the text or press Generate again for a new idea.";
+      await runCurrent();
+    } catch (e) {
+      status.textContent = "⚠️ " + e.message;
+    } finally {
+      btn.disabled = false; btn.textContent = "✨ Generate"; hideLoadBar();
+    }
+  });
+  $("#aiTopic").addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); $("#aiGenerateBtn").click(); }
+  });
+}
+
 function openTool(id) {
   current = TOOLS.find(t => t.id === id);
   if (!current) { showHome(); return; }
@@ -2903,6 +2948,8 @@ function openTool(id) {
   renderToolInfo(current);
   if (current.id === "word-counter") setupWordCounter(true);
   if (current.id === "image-resizer") setupImageResizer();
+  if (current.cat === "Design") setupAiDesign();
+  else { const ap = $("#aiDesignPanel"); if (ap) ap.remove(); }
   else $("#liveStats").innerHTML = "";
   window.scrollTo(0, 0);
 }

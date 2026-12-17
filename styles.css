@@ -607,3 +607,19 @@ body.dark .suggest-item{color:#fff}
  .card{padding:15px}
  #authArea .auth-ghost{padding:8px 9px;font-size:13px}
 }
+
+/* AI design panel */
+.ai-panel{background:linear-gradient(135deg,#fef2f2,#fdf2f8,#fff7ed);
+ border:2px solid #fecaca;border-radius:20px;padding:18px;margin-bottom:18px}
+.ai-panel label{font-weight:800;color:#9d174d;display:block;margin-bottom:10px}
+.ai-row{display:flex;gap:10px;flex-wrap:wrap}
+.ai-row input{flex:1 1 220px;min-height:52px;border-radius:14px}
+#aiGenerateBtn{background:linear-gradient(90deg,#ef4444,#db2777,#f97316);color:#fff;
+ border:none;border-radius:14px;padding:12px 26px;font-weight:800;font-size:16px;
+ cursor:pointer;min-height:52px;box-shadow:0 14px 28px -10px rgba(239,68,68,.55);
+ display:inline-flex;align-items:center;gap:8px}
+#aiGenerateBtn:disabled{opacity:.75;cursor:wait}
+.ai-status{margin:10px 0 0;font-weight:600;color:#374151;min-height:20px}
+body.dark .ai-panel{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18)}
+body.dark .ai-status{color:#e5e7eb}
+@media(max-width:560px){#aiGenerateBtn{flex:1 1 100%;justify-content:center}}
