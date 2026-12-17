@@ -2716,7 +2716,7 @@ function renderToolInfo(t) {
      <p>${esc(t.desc)} ${esc(CAT_USES[t.cat] || "")}</p>
      <h2>How to use the ${esc(t.name)}</h2>
      <ol><li>Enter your text, keyword or website URL above${t.sample ? " — or tap “Load example”" : ""}.</li>
-     <li>Tap “Run tool” and read your result instantly.</li>
+     ${LIVE_TOOLS.has(t.id) || t.id === "word-counter" ? "<li>Results appear instantly as you type — no button to press.</li>" : "<li>Tap “Run tool” and read your result.</li>"}
      <li>Copy the result, download it, or export it as JSON to keep or share.</li></ol>
      <h2>Frequently asked questions</h2>
      <h3>Is the ${esc(t.name)} free?</h3>
