@@ -573,3 +573,37 @@ body{overflow-x:hidden}
 
 input[type=file]{width:100%;box-sizing:border-box}
 .field{width:100%}
+
+/* Audit v5.4.0: search suggest, accessibility, tablet */
+.skip-link{position:absolute;left:-9999px;top:0;background:#ef4444;color:#fff;
+ padding:12px 18px;border-radius:0 0 12px 0;z-index:300;font-weight:700}
+.skip-link:focus{left:0}
+:focus-visible{outline:3px solid #f97316;outline-offset:2px;border-radius:6px}
+.search-wrap{position:relative;max-width:640px;margin:0 auto}
+.search-wrap #search{width:100%}
+#searchClear{position:absolute;right:10px;top:50%;transform:translateY(-50%);
+ width:38px;height:38px;border-radius:50%;border:none;background:#fdf2f8;color:#db2777;
+ font-weight:900;cursor:pointer}
+.search-suggest{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:60;
+ background:#fff;border:1px solid #fecaca;border-radius:18px;padding:8px;text-align:left;
+ box-shadow:0 25px 50px -12px rgba(239,68,68,.4)}
+.suggest-item{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;
+ border:none;background:none;border-radius:12px;cursor:pointer;font-size:16px;
+ font-family:Inter,sans-serif;color:#111827;text-align:left;min-height:48px}
+.suggest-item small{margin-left:auto;color:#9d174d;background:#fdf2f8;
+ padding:3px 9px;border-radius:99px;font-weight:700}
+.suggest-item:hover,.suggest-item.active{background:linear-gradient(90deg,#fef2f2,#fdf2f8)}
+.suggest-empty{padding:12px 14px;color:#6b7280;margin:0}
+body.dark .search-suggest{background:#1f2937;border-color:rgba(255,255,255,.15)}
+body.dark .suggest-item{color:#fff}
+@media(min-width:761px) and (max-width:1024px){
+ .grid{grid-template-columns:repeat(2,1fr)!important}
+ .footer-cols{grid-template-columns:1fr 1fr!important}
+}
+@media(min-width:1025px) and (max-width:1440px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1920px){main{max-width:1500px}.grid{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:360px){
+ .hero-split h1{font-size:29px}
+ .card{padding:15px}
+ #authArea .auth-ghost{padding:8px 9px;font-size:13px}
+}

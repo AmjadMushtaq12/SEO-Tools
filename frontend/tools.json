@@ -1,0 +1,1274 @@
+{
+ "count": 141,
+ "tools": [
+  {
+   "name": "Website SEO Audit",
+   "category": "Analysis",
+   "url": "/tools/website-audit/",
+   "description": "Full audit of any live page: score, 21 checks and fix recommendations.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Word Counter",
+   "category": "Content",
+   "url": "/tools/word-counter/",
+   "description": "Count words, characters, sentences, paragraphs and reading time.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Keyword Density Checker",
+   "category": "Keywords",
+   "url": "/tools/keyword-density/",
+   "description": "See how often a keyword appears and whether the density is healthy.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Readability Checker",
+   "category": "Content",
+   "url": "/tools/readability/",
+   "description": "Flesch, Gunning Fog, SMOG, Coleman-Liau and grade level scores.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Keyword Extractor",
+   "category": "Keywords",
+   "url": "/tools/keyword-extractor/",
+   "description": "Extract the most frequent keywords and 2\u20133 word phrases from text.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "On-Page SEO Analyzer",
+   "category": "Analysis",
+   "url": "/tools/onpage/",
+   "description": "Score your title, description, H1, content and keyword use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Meta Tags Generator",
+   "category": "Meta & Schema",
+   "url": "/tools/meta-generator/",
+   "description": "Generate title, description, keywords, robots and canonical tags.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Open Graph Generator",
+   "category": "Meta & Schema",
+   "url": "/tools/og-generator/",
+   "description": "Generate Open Graph and Twitter Card tags for social sharing.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Schema Markup Generator",
+   "category": "Meta & Schema",
+   "url": "/tools/schema/",
+   "description": "JSON-LD structured data: Article, FAQ, Product, Local Business and more.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "SERP Snippet Preview",
+   "category": "Analysis",
+   "url": "/tools/serp/",
+   "description": "Preview how your page looks in Google search results (desktop/mobile).",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Robots.txt Generator",
+   "category": "Technical",
+   "url": "/tools/robots/",
+   "description": "Create a robots.txt with allow/disallow rules, crawl-delay and sitemap.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "XML Sitemap Generator",
+   "category": "Technical",
+   "url": "/tools/sitemap/",
+   "description": "Turn a list of URLs into a valid XML sitemap (validated + de-duplicated).",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Slug Generator",
+   "category": "Technical",
+   "url": "/tools/slug/",
+   "description": "Convert any title into a clean, SEO-friendly URL slug.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "UTM Link Builder",
+   "category": "Technical",
+   "url": "/tools/utm/",
+   "description": "Build campaign tracking URLs with UTM parameters for analytics.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Case Converter",
+   "category": "Content",
+   "url": "/tools/case/",
+   "description": "UPPERCASE, Title Case, camelCase, snake_case, kebab-case and more.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "URL Encoder / Decoder",
+   "category": "Technical",
+   "url": "/tools/url-codec/",
+   "description": "Encode or decode URLs and query strings safely.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "HTML Minifier",
+   "category": "Technical",
+   "url": "/tools/html-minifier/",
+   "description": "Minify HTML safely \u2014 pre/script/style content is preserved.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Image Compressor",
+   "category": "Images",
+   "url": "/tools/image-compressor/",
+   "description": "Compress and resize JPG/PNG/WebP in your browser. Nothing is uploaded.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Meta Tag Analyzer",
+   "category": "Analysis",
+   "url": "/tools/meta-analyzer/",
+   "description": "Fetch any live URL and inspect title, meta, OG, headings, links, schema.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "HTTP Status Checker",
+   "category": "Technical",
+   "url": "/tools/status-checker/",
+   "description": "Check a URL's status code, redirect chain, timing and headers.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Broken Link Checker",
+   "category": "Analysis",
+   "url": "/tools/broken-links/",
+   "description": "Scan a page's links and find broken (4xx/5xx) destinations.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "SSL Certificate Checker",
+   "category": "Technical",
+   "url": "/tools/ssl-checker/",
+   "description": "Check a site's HTTPS certificate: issuer, expiry and validity.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "WHOIS Lookup",
+   "category": "Technical",
+   "url": "/tools/whois/",
+   "description": "Domain registration details: registrar, dates, status, nameservers.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "IP Address Lookup",
+   "category": "Technical",
+   "url": "/tools/ip-lookup/",
+   "description": "Resolve a domain to its IPs, or reverse-lookup an IP address.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "DNS Lookup",
+   "category": "Technical",
+   "url": "/tools/dns/",
+   "description": "All DNS records: A, AAAA, MX, TXT, NS, CNAME, SOA, SRV and CAA.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Long-Tail Keyword Generator",
+   "category": "Keywords",
+   "url": "/tools/long-tail-keywords/",
+   "description": "Generate long-tail keyword ideas from a seed keyword using questions, modifiers and intent words.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Text Summarizer",
+   "category": "Content",
+   "url": "/tools/text-summarizer/",
+   "description": "Summarize long text into its most important sentences, instantly in your browser.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Paraphrasing Tool",
+   "category": "Content",
+   "url": "/tools/paraphrasing-tool/",
+   "description": "Rewrite sentences with simpler synonyms to say the same thing in fresh words.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Small Text Generator",
+   "category": "Content",
+   "url": "/tools/small-text-generator/",
+   "description": "Convert normal text into small superscript-style Unicode text for bios and posts.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Invisible Character Generator",
+   "category": "Content",
+   "url": "/tools/invisible-character/",
+   "description": "Generate invisible Unicode characters to copy for blank names, bios and messages.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Citation Generator",
+   "category": "Content",
+   "url": "/tools/citation-generator/",
+   "description": "Create APA, MLA and Chicago citations for a web page in seconds.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Remove Duplicate Lines",
+   "category": "Content",
+   "url": "/tools/remove-duplicate-lines/",
+   "description": "Clean lists by removing repeated lines, keeping the first copy of each.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Sort Lines Alphabetically",
+   "category": "Content",
+   "url": "/tools/sort-lines/",
+   "description": "Sort any list A\u2013Z or Z\u2013A, with optional duplicate removal.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Find and Replace Text",
+   "category": "Content",
+   "url": "/tools/find-and-replace/",
+   "description": "Find every occurrence of a word or phrase and replace it in your text.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Lorem Ipsum Generator",
+   "category": "Content",
+   "url": "/tools/lorem-ipsum-generator/",
+   "description": "Generate placeholder paragraphs, sentences or words for designs and mockups.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Image Resizer",
+   "category": "Images",
+   "url": "/tools/image-resizer/",
+   "description": "Resize JPG, PNG or WebP images to exact dimensions in your browser. Nothing is uploaded.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Image Converter",
+   "category": "Images",
+   "url": "/tools/image-converter/",
+   "description": "Convert images between JPG, PNG and WebP in your browser. Nothing is uploaded.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Favicon Generator",
+   "category": "Images",
+   "url": "/tools/favicon-generator/",
+   "description": "Create a favicon from a letter or emoji with your brand color, ready to download.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Domain Age Checker",
+   "category": "Technical",
+   "url": "/tools/domain-age-checker/",
+   "description": "Find when a domain was registered and exactly how old it is.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Redirect Checker",
+   "category": "Technical",
+   "url": "/tools/redirect-checker/",
+   "description": "Follow a URL's redirect chain and see every hop, status code and final destination.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "What Is My Browser?",
+   "category": "Technical",
+   "url": "/tools/what-is-my-browser/",
+   "description": "See your browser, device, screen size, language and connection details instantly.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Password Generator",
+   "category": "Technical",
+   "url": "/tools/password-generator/",
+   "description": "Generate strong random passwords with letters, numbers and symbols.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Hash Generator (SHA)",
+   "category": "Technical",
+   "url": "/tools/hash-generator/",
+   "description": "Generate SHA-1, SHA-256, SHA-384 and SHA-512 hashes of any text.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Base64 Encoder / Decoder",
+   "category": "Technical",
+   "url": "/tools/base64-codec/",
+   "description": "Encode text to Base64 or decode Base64 back to text, Unicode-safe.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Text to Binary Converter",
+   "category": "Technical",
+   "url": "/tools/text-to-binary/",
+   "description": "Convert any text into binary code (0s and 1s).",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Binary to Text Converter",
+   "category": "Technical",
+   "url": "/tools/binary-to-text/",
+   "description": "Convert binary code back into readable text.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "JSON Formatter & Validator",
+   "category": "Technical",
+   "url": "/tools/json-formatter/",
+   "description": "Format, beautify and validate JSON, with clear errors when it is invalid.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Age Calculator",
+   "category": "Calculators",
+   "url": "/tools/age-calculator/",
+   "description": "Calculate exact age in years, months and days from a date of birth.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Percentage Calculator",
+   "category": "Calculators",
+   "url": "/tools/percentage-calculator/",
+   "description": "Work out percentages, percentage increase and decrease in one place.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "BMI Calculator",
+   "category": "Calculators",
+   "url": "/tools/bmi-calculator/",
+   "description": "Calculate Body Mass Index from height and weight, with a health category.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Hours Calculator",
+   "category": "Calculators",
+   "url": "/tools/hours-calculator/",
+   "description": "Add up work hours between start and end times, with break time removed.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Merge PDF",
+   "category": "PDF",
+   "url": "/tools/merge-pdf/",
+   "description": "Combine two or more PDF files into one PDF, in your browser. Files are never uploaded.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Split PDF / Extract Pages",
+   "category": "PDF",
+   "url": "/tools/split-pdf/",
+   "description": "Extract selected pages from a PDF into a new file, in your browser. Nothing is uploaded.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Rotate PDF",
+   "category": "PDF",
+   "url": "/tools/rotate-pdf/",
+   "description": "Rotate every page of a PDF by 90, 180 or 270 degrees, in your browser.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Compress PDF",
+   "category": "PDF",
+   "url": "/tools/compress-pdf/",
+   "description": "Reduce PDF file size by re-saving with compressed structure, in your browser.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "JPG to PDF",
+   "category": "PDF",
+   "url": "/tools/jpg-to-pdf/",
+   "description": "Convert JPG or PNG images into a PDF, one image per page, in your browser.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "PDF to JPG",
+   "category": "PDF",
+   "url": "/tools/pdf-to-jpg/",
+   "description": "Convert the first page of a PDF into a JPG image, in your browser.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "PDF to Text",
+   "category": "PDF",
+   "url": "/tools/pdf-to-text/",
+   "description": "Extract all text from a PDF file, in your browser. Files are never uploaded.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Text to PDF",
+   "category": "PDF",
+   "url": "/tools/text-to-pdf/",
+   "description": "Turn typed or pasted text into a clean, downloadable PDF document.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Fancy Text Generator",
+   "category": "Content",
+   "url": "/tools/fancy-text-generator/",
+   "description": "Turn plain text into fancy Unicode styles for Instagram, TikTok and social media bios.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Morse Code Converter",
+   "category": "Content",
+   "url": "/tools/morse-code-converter/",
+   "description": "Convert text to Morse code, or Morse code back to text, instantly.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Reverse Text Generator",
+   "category": "Content",
+   "url": "/tools/reverse-text/",
+   "description": "Flip text backwards, reverse each word, or reverse the order of lines.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Remove Extra Spaces",
+   "category": "Content",
+   "url": "/tools/remove-extra-spaces/",
+   "description": "Clean messy text: remove extra spaces, empty lines and line breaks in one click.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Text Repeater",
+   "category": "Content",
+   "url": "/tools/text-repeater/",
+   "description": "Repeat any text, word or emoji many times with your chosen separator.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Text Compare / Diff Checker",
+   "category": "Content",
+   "url": "/tools/text-compare/",
+   "description": "Compare two texts and see which words were added or removed between versions.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Crop Image",
+   "category": "Images",
+   "url": "/tools/crop-image/",
+   "description": "Crop images to square, 16:9, 4:5 and other ratios for social media, in your browser.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Rotate & Flip Image",
+   "category": "Images",
+   "url": "/tools/rotate-flip-image/",
+   "description": "Rotate images 90, 180 or 270 degrees, or flip them horizontally and vertically.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Image Filters",
+   "category": "Images",
+   "url": "/tools/image-filters/",
+   "description": "Apply grayscale, sepia, invert, blur and brightness filters to any image.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Add Text to Image",
+   "category": "Images",
+   "url": "/tools/add-text-to-image/",
+   "description": "Add a caption or watermark text to your image for social media posts.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Image to Base64",
+   "category": "Images",
+   "url": "/tools/image-to-base64/",
+   "description": "Convert an image to a Base64 data string for HTML, CSS or email embedding.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Compress Image to Target Size",
+   "category": "Images",
+   "url": "/tools/compress-image-to-size/",
+   "description": "Compress JPG images to under 20KB, 50KB, 100KB or 200KB for forms and uploads.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Loan / EMI Calculator",
+   "category": "Calculators",
+   "url": "/tools/loan-calculator/",
+   "description": "Calculate monthly loan payments (EMI), total interest and total repayment.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Compound Interest Calculator",
+   "category": "Calculators",
+   "url": "/tools/compound-interest-calculator/",
+   "description": "See how savings grow with compound interest over months and years.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Discount Calculator",
+   "category": "Calculators",
+   "url": "/tools/discount-calculator/",
+   "description": "Calculate sale prices, discount amounts and how much you save.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Tip Calculator",
+   "category": "Calculators",
+   "url": "/tools/tip-calculator/",
+   "description": "Split a restaurant bill with tip between any number of people.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Days Between Dates Calculator",
+   "category": "Calculators",
+   "url": "/tools/days-between-dates/",
+   "description": "Count exact days, weeks and months between any two dates.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Unit Converter",
+   "category": "Calculators",
+   "url": "/tools/unit-converter/",
+   "description": "Convert length, weight, temperature and data units instantly.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "QR Code Generator",
+   "category": "Technical",
+   "url": "/tools/qr-code-generator/",
+   "description": "Create a downloadable QR code for any link, text, phone number or Wi-Fi details.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Username Generator",
+   "category": "Content",
+   "url": "/tools/username-generator/",
+   "description": "Generate unique username ideas for Instagram, TikTok, YouTube and gaming.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Business Name Generator",
+   "category": "Content",
+   "url": "/tools/business-name-generator/",
+   "description": "Generate brandable business and shop name ideas from your keyword.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Hashtag Generator",
+   "category": "Content",
+   "url": "/tools/hashtag-generator/",
+   "description": "Generate ready-to-paste hashtags for Instagram, TikTok and social media posts.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Color Palette Generator",
+   "category": "Images",
+   "url": "/tools/color-palette-generator/",
+   "description": "Generate beautiful color palettes with HEX codes for websites and designs.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "UUID Generator",
+   "category": "Technical",
+   "url": "/tools/uuid-generator/",
+   "description": "Generate random UUID v4 identifiers for developers and databases.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Is It Down Checker",
+   "category": "Technical",
+   "url": "/tools/is-it-down/",
+   "description": "Check if a website is up or down for everyone, with status and response time.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Ping Website Tool",
+   "category": "Technical",
+   "url": "/tools/ping-website/",
+   "description": "Measure how fast a website responds, with a speed grade from A to F.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Page Speed Checker",
+   "category": "Analysis",
+   "url": "/tools/page-speed-checker/",
+   "description": "Estimate page speed from response time and page size, with improvement tips.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "HTTP Headers Checker",
+   "category": "Technical",
+   "url": "/tools/http-headers-checker/",
+   "description": "View all HTTP response headers and check security headers of any website.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Open Graph Checker",
+   "category": "Meta & Schema",
+   "url": "/tools/open-graph-checker/",
+   "description": "Check a page's Open Graph tags to see how it looks when shared on Facebook and WhatsApp.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Twitter Card Checker",
+   "category": "Meta & Schema",
+   "url": "/tools/twitter-card-checker/",
+   "description": "Check Twitter/X card tags and preview how your link looks when shared.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Mobile Friendly Test",
+   "category": "Analysis",
+   "url": "/tools/mobile-friendly-test/",
+   "description": "Check if a page is set up for mobile: viewport tag, charset and readable structure.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Domain Hosting Checker",
+   "category": "Technical",
+   "url": "/tools/domain-hosting-checker/",
+   "description": "Find a domain's IP address, nameservers and web server / hosting clues.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Heading Structure Checker",
+   "category": "Analysis",
+   "url": "/tools/heading-structure-checker/",
+   "description": "Check H1\u2013H6 heading counts and structure of any web page for SEO.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Canonical Tag Checker",
+   "category": "Meta & Schema",
+   "url": "/tools/canonical-checker/",
+   "description": "Check a page's canonical URL, robots meta and hreflang tags.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "HTML Viewer / Previewer",
+   "category": "Technical",
+   "url": "/tools/html-viewer/",
+   "description": "Paste HTML code and preview how it renders, safely in a sandboxed frame.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "CSS Minifier",
+   "category": "Technical",
+   "url": "/tools/css-minifier/",
+   "description": "Minify CSS by removing comments, spaces and line breaks to speed up your site.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Markdown to HTML Converter",
+   "category": "Technical",
+   "url": "/tools/markdown-to-html/",
+   "description": "Convert Markdown headings, bold, links and lists into clean HTML code.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "HTML Entity Encoder / Decoder",
+   "category": "Technical",
+   "url": "/tools/html-entity-encoder/",
+   "description": "Encode special characters to HTML entities, or decode entities back to text.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Text to Speech",
+   "category": "Content",
+   "url": "/tools/text-to-speech/",
+   "description": "Listen to any text read aloud in your browser, with speed control.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Fake Name & Data Generator",
+   "category": "Content",
+   "url": "/tools/fake-data-generator/",
+   "description": "Generate fake names, emails and phone numbers for testing forms and apps.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Emoji Copy & Paste Picker",
+   "category": "Content",
+   "url": "/tools/emoji-picker/",
+   "description": "Browse popular emojis by category and copy them for posts, bios and messages.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Roman Numeral Converter",
+   "category": "Calculators",
+   "url": "/tools/roman-numeral-converter/",
+   "description": "Convert numbers to Roman numerals, or Roman numerals back to numbers.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Number to Words Converter",
+   "category": "Calculators",
+   "url": "/tools/number-to-words/",
+   "description": "Convert numbers into English words for checks, invoices and documents.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Word Frequency Counter",
+   "category": "Content",
+   "url": "/tools/word-frequency-counter/",
+   "description": "Count how often every word appears in your text, ranked most frequent first.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "MAC Address Generator",
+   "category": "Technical",
+   "url": "/tools/mac-address-generator/",
+   "description": "Generate random MAC addresses for network testing and development.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Online Notepad",
+   "category": "Content",
+   "url": "/tools/online-notepad/",
+   "description": "Write notes online with live word count, then download as a text file.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Plagiarism Checker",
+   "category": "Content",
+   "url": "/tools/plagiarism-checker/",
+   "description": "Check text for copied content: exact-phrase web search links for every sentence, plus similarity score against a source text.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Image to Text Converter (OCR)",
+   "category": "Images",
+   "url": "/tools/image-to-text/",
+   "description": "Extract text from images, screenshots and photos using OCR, in English or Arabic. Images stay in your browser.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Facebook Cover Maker",
+   "category": "Design",
+   "url": "/tools/facebook-cover-maker/",
+   "description": "Design a Facebook Cover cover/banner at the exact 1640\u00d7924 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "YouTube Banner Maker",
+   "category": "Design",
+   "url": "/tools/youtube-banner-maker/",
+   "description": "Design a YouTube Banner cover/banner at the exact 2560\u00d71440 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Twitch Banner Maker",
+   "category": "Design",
+   "url": "/tools/twitch-banner-maker/",
+   "description": "Design a Twitch Banner cover/banner at the exact 1200\u00d7480 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "LinkedIn Banner Maker",
+   "category": "Design",
+   "url": "/tools/linkedin-banner-maker/",
+   "description": "Design a LinkedIn Banner cover/banner at the exact 1584\u00d7396 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Facebook Event Cover Maker",
+   "category": "Design",
+   "url": "/tools/facebook-event-cover-maker/",
+   "description": "Design a Facebook Event Cover cover/banner at the exact 1920\u00d71005 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "SoundCloud Banner Maker",
+   "category": "Design",
+   "url": "/tools/soundcloud-banner-maker/",
+   "description": "Design a SoundCloud Banner cover/banner at the exact 2480\u00d7520 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Twitter Header Maker",
+   "category": "Design",
+   "url": "/tools/twitter-header-maker/",
+   "description": "Design a Twitter Header cover/banner at the exact 1500\u00d7500 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Pinterest Board Cover Maker",
+   "category": "Design",
+   "url": "/tools/pinterest-board-cover-maker/",
+   "description": "Design a Pinterest Board Cover cover/banner at the exact 1000\u00d71000 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Zoom Background Maker",
+   "category": "Design",
+   "url": "/tools/zoom-background-maker/",
+   "description": "Design a Zoom Background cover/banner at the exact 1920\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Etsy Banner Maker",
+   "category": "Design",
+   "url": "/tools/etsy-banner-maker/",
+   "description": "Design a Etsy Banner cover/banner at the exact 3360\u00d7840 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Tumblr Banner Maker",
+   "category": "Design",
+   "url": "/tools/tumblr-banner-maker/",
+   "description": "Design a Tumblr Banner cover/banner at the exact 3000\u00d71055 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Instagram Post Maker",
+   "category": "Design",
+   "url": "/tools/instagram-post-maker/",
+   "description": "Design a Instagram Post post design at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Instagram Story Maker",
+   "category": "Design",
+   "url": "/tools/instagram-story-maker/",
+   "description": "Design a Instagram Story post design at the exact 1080\u00d71920 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Facebook Post Maker",
+   "category": "Design",
+   "url": "/tools/facebook-post-maker/",
+   "description": "Design a Facebook Post post design at the exact 1200\u00d7630 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Facebook Story Maker",
+   "category": "Design",
+   "url": "/tools/facebook-story-maker/",
+   "description": "Design a Facebook Story post design at the exact 1080\u00d71920 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Facebook Ad Maker",
+   "category": "Design",
+   "url": "/tools/facebook-ad-maker/",
+   "description": "Design a Facebook Ad post design at the exact 1200\u00d7628 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Twitter Post Maker",
+   "category": "Design",
+   "url": "/tools/twitter-post-maker/",
+   "description": "Design a Twitter Post post design at the exact 1600\u00d7900 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "LinkedIn Post Maker",
+   "category": "Design",
+   "url": "/tools/linkedin-post-maker/",
+   "description": "Design a LinkedIn Post post design at the exact 1200\u00d7627 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Pinterest Pin Maker",
+   "category": "Design",
+   "url": "/tools/pinterest-pin-maker/",
+   "description": "Design a Pinterest Pin post design at the exact 1000\u00d71500 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "TikTok Video Cover Maker",
+   "category": "Design",
+   "url": "/tools/tiktok-video-cover-maker/",
+   "description": "Design a TikTok Video Cover post design at the exact 1080\u00d71920 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Instagram Reel Cover Maker",
+   "category": "Design",
+   "url": "/tools/instagram-reel-cover-maker/",
+   "description": "Design a Instagram Reel Cover post design at the exact 1080\u00d71920 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "YouTube Shorts Cover Maker",
+   "category": "Design",
+   "url": "/tools/youtube-shorts-cover-maker/",
+   "description": "Design a YouTube Shorts Cover post design at the exact 1080\u00d71920 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "YouTube Thumbnail Maker",
+   "category": "Design",
+   "url": "/tools/youtube-thumbnail-maker/",
+   "description": "Design a YouTube Thumbnail post design at the exact 1920\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "WhatsApp Story Maker",
+   "category": "Design",
+   "url": "/tools/whatsapp-story-maker/",
+   "description": "Design a WhatsApp Story post design at the exact 1080\u00d71920 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Snapchat Design Maker",
+   "category": "Design",
+   "url": "/tools/snapchat-design-maker/",
+   "description": "Design a Snapchat Design post design at the exact 1080\u00d71920 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Facebook Profile Picture Maker",
+   "category": "Design",
+   "url": "/tools/facebook-profile-picture-maker/",
+   "description": "Design a Facebook Profile Picture profile picture at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Instagram Profile Picture Maker",
+   "category": "Design",
+   "url": "/tools/instagram-profile-picture-maker/",
+   "description": "Design a Instagram Profile Picture profile picture at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "LinkedIn Profile Picture Maker",
+   "category": "Design",
+   "url": "/tools/linkedin-profile-picture-maker/",
+   "description": "Design a LinkedIn Profile Picture profile picture at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Pinterest Profile Picture Maker",
+   "category": "Design",
+   "url": "/tools/pinterest-profile-picture-maker/",
+   "description": "Design a Pinterest Profile Picture profile picture at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "SoundCloud Profile Picture Maker",
+   "category": "Design",
+   "url": "/tools/soundcloud-profile-picture-maker/",
+   "description": "Design a SoundCloud Profile Picture profile picture at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Tumblr Profile Picture Maker",
+   "category": "Design",
+   "url": "/tools/tumblr-profile-picture-maker/",
+   "description": "Design a Tumblr Profile Picture profile picture at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Twitch Profile Picture Maker",
+   "category": "Design",
+   "url": "/tools/twitch-profile-picture-maker/",
+   "description": "Design a Twitch Profile Picture profile picture at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "YouTube Channel Icon Maker",
+   "category": "Design",
+   "url": "/tools/youtube-channel-icon-maker/",
+   "description": "Design a YouTube Channel Icon profile picture at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "name": "Robots.txt & Sitemap Tester",
+   "category": "Technical",
+   "url": "/tools/robots-tester/",
+   "description": "Test robots.txt and sitemap.xml for any website.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  }
+ ]
+}

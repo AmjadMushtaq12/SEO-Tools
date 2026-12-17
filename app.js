@@ -2909,6 +2909,20 @@ function openTool(id) {
 
 async function runCurrent() {
   if (!current) return;
+  const fileField = current.fields.find(f => f.type === "file");
+  if (fileField) {
+    const el = document.getElementById("f_" + fileField.k);
+    const files = el ? [...el.files] : [];
+    const tooBig = files.find(f => f.size > 25 * 1024 * 1024);
+    if (tooBig) {
+      $("#result").innerHTML = `<div class="err">⚠️ “${esc(tooBig.name)}” is larger than 25 MB. Please choose a smaller file.</div>`;
+      return;
+    }
+    if (files.some(f => f.size === 0)) {
+      $("#result").innerHTML = '<div class="err">⚠️ That file is empty. Please choose a valid file.</div>';
+      return;
+    }
+  }
   const button = $("#runBtn");
   button.disabled = true;
   button.classList.add("is-loading");
@@ -2987,6 +3001,46 @@ function syncCatPills() {
   document.querySelectorAll("#catNav button").forEach(btn =>
     btn.classList.toggle("active", btn.dataset.cat === activeCat));
 }
+
+/* Search autocomplete + keyboard navigation */
+function setupSearchSuggest() {
+  const input = $("#search"), box = $("#searchSuggest"), clear = $("#searchClear");
+  if (!input || !box || !document.addEventListener) return;
+  let items = [], active = -1;
+  function close() { box.hidden = true; input.setAttribute("aria-expanded", "false"); active = -1; }
+  function open() {
+    const q = input.value.trim().toLowerCase();
+    clear.hidden = !input.value;
+    if (!q) return close();
+    items = TOOLS.filter(t => (t.name + " " + t.desc + " " + t.cat).toLowerCase().includes(q)).slice(0, 7);
+    if (!items.length) {
+      box.innerHTML = '<p class="suggest-empty">No tools match — try “pdf”, “keyword” or “image”.</p>';
+    } else {
+      box.innerHTML = items.map((t, i) =>
+        `<button type="button" role="option" class="suggest-item" data-i="${i}">${t.icon} <span>${esc(t.name)}</span><small>${esc(t.cat)}</small></button>`).join("");
+      box.querySelectorAll(".suggest-item").forEach(btn =>
+        btn.addEventListener("click", () => { close(); location.hash = "#/tool/" + items[+btn.dataset.i].id; }));
+    }
+    box.hidden = false; input.setAttribute("aria-expanded", "true"); active = -1;
+  }
+  input.addEventListener("input", open);
+  input.addEventListener("focus", open);
+  input.addEventListener("keydown", e => {
+    if (box.hidden) return;
+    if (e.key === "Escape") close();
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      active = Math.max(0, Math.min(items.length - 1, active + (e.key === "ArrowDown" ? 1 : -1)));
+      box.querySelectorAll(".suggest-item").forEach((el, i) => el.classList.toggle("active", i === active));
+    }
+    if (e.key === "Enter" && active >= 0 && items[active]) {
+      e.preventDefault(); close(); location.hash = "#/tool/" + items[active].id;
+    }
+  });
+  document.addEventListener("click", e => { if (!e.target.closest(".search-wrap")) close(); });
+  clear.addEventListener("click", () => { input.value = ""; clear.hidden = true; close(); renderGrid(); input.focus(); });
+}
+
 function route() {
   showLoadBar();
   setTimeout(hideLoadBar, 450);
@@ -2999,6 +3053,7 @@ function route() {
   }
 }
 window.addEventListener("hashchange", route);
+setupSearchSuggest();
 applyTheme();
 route();
 
@@ -3021,7 +3076,25 @@ function renderAuth() {
   const user = currentUser();
   if (user) {
     area.innerHTML = `<span class="auth-user">👋 ${esc(user.name)}</span>
+      <button id="backupBtn" class="auth-ghost" type="button" title="Download a backup of your favorites and settings">Backup</button>
+      <button id="deleteAccountBtn" class="auth-ghost" type="button">Delete account</button>
       <button id="logoutBtn" class="auth-ghost" type="button">Log out</button>`;
+    $("#backupBtn").addEventListener("click", () => {
+      const data = { name: user.name, email: user.email,
+        favorites: store.get("seo_favs", []), recent: store.get("seo_recent", []),
+        theme: store.get("seo_theme", ""), exported: new Date().toISOString() };
+      downloadFile("tinybeelab-backup.json",
+        new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+      toast("Backup downloaded ✓");
+    });
+    $("#deleteAccountBtn").addEventListener("click", () => {
+      if (!confirm("Delete your account from this browser? This cannot be undone.")) return;
+      const users = store.get("tbl_users", {});
+      delete users[user.email];
+      store.set("tbl_users", users);
+      store.set("tbl_session", null);
+      renderAuth(); toast("Account deleted");
+    });
     $("#logoutBtn").addEventListener("click", () => {
       store.set("tbl_session", null); renderAuth();
     });
@@ -3037,7 +3110,7 @@ function openAuth(mode) {
   const signup = mode === "signup";
   $("#authTitle").textContent = signup ? "Create account" : "Welcome back";
   $("#authSub").textContent = signup
-    ? "Free forever. Save your favorites and pick up where you left off."
+    ? "Free forever. Your account is saved only in this browser on this device — it does not sync to other devices yet."
     : "Log in to your TinyBeeLab account.";
   $("#authNameWrap").hidden = !signup;
   $("#authSubmit").textContent = signup ? "Create account" : "Log in";
