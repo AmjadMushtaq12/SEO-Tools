@@ -107,10 +107,22 @@ def ai_design(data):
             break
         except urllib.error.HTTPError as e:
             last_exc = e
+            if e.code == 429:
+                raise ValueError("AI free limit reached for now. Try again later, or design manually below.")
             if e.code not in (404, 400):
-                raise
+                detail = ""
+                try:
+                    detail = json.loads(e.read())["error"]["message"][:160]
+                except Exception:
+                    pass
+                raise ValueError(f"AI error (Gemini {e.code}): {detail}")
     if result is None:
-        raise last_exc
+        detail = ""
+        try:
+            detail = json.loads(last_exc.read())["error"]["message"][:160]
+        except Exception:
+            pass
+        raise ValueError(f"AI error (Gemini {last_exc.code}): {detail}")
     try:
         design = json.loads(result["candidates"][0]["content"]["parts"][0]["text"])
     except urllib.error.HTTPError as e:
