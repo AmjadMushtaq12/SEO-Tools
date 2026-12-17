@@ -1,6 +1,6 @@
 "use strict";
 /* Offline shell: cache static assets, always fetch API calls live. */
-const CACHE = "seo-tools-v5.1.3";
+const CACHE = "seo-tools-v5.1.4";
 const ASSETS = ["./", "index.html", "styles.css?v=4.3.1", "app.js?v=4.3.1",
   "favicon.svg", "manifest.webmanifest", "og-image.svg"];
 
