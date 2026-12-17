@@ -92,14 +92,26 @@ def ai_design(data):
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.9, "maxOutputTokens": 200,
                              "responseMimeType": "application/json"}}).encode()
-    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
-    req = urllib.request.Request(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-        data=payload, headers={"Content-Type": "application/json",
-                               "x-goog-api-key": key})
+    models = [os.environ.get("GEMINI_MODEL", ""), "gemini-2.0-flash",
+              "gemini-flash-latest", "gemini-2.5-flash-lite"]
+    result = None
+    last_exc = None
+    for model in [m for m in models if m]:
+        req = urllib.request.Request(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+            data=payload, headers={"Content-Type": "application/json",
+                                   "x-goog-api-key": key})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                result = json.loads(resp.read())
+            break
+        except urllib.error.HTTPError as e:
+            last_exc = e
+            if e.code not in (404, 400):
+                raise
+    if result is None:
+        raise last_exc
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            result = json.loads(resp.read())
         design = json.loads(result["candidates"][0]["content"]["parts"][0]["text"])
     except urllib.error.HTTPError as e:
         if e.code == 429:
