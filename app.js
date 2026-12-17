@@ -2658,7 +2658,7 @@ function scheduleLiveRun() {
       $("#result").innerHTML = lastResult.html;
       $("#copyBtn").hidden = !lastResult.text;
       $("#downloadBtn").hidden = !lastResult.download;
-      $("#exportBtn").hidden = !lastResult.raw;
+      $("#exportBtn").hidden = !lastResult.raw || !!lastResult.download;
     } catch (e) {
       /* incomplete input while typing: stay quiet, no error, no spinner */
       $("#result").innerHTML =
@@ -2984,7 +2984,7 @@ async function runCurrent() {
     $("#result").innerHTML = lastResult.html;
     $("#copyBtn").hidden = !lastResult.text;
     $("#downloadBtn").hidden = !lastResult.download;
-    $("#exportBtn").hidden = !lastResult.raw;
+    $("#exportBtn").hidden = !lastResult.raw || !!lastResult.download;
   } catch (error) {
     lastResult = null;
     $("#result").innerHTML = `<div class="err">⚠️ ${esc(error.message)}</div>`;

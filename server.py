@@ -285,7 +285,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/health":
             return self._json(200, {"ok": True, "version": tools.VERSION,
-                                    "tools": 26}, head_only)
+                                    "tools": 141}, head_only)
         if path == "/api/tools":
             return self._json(200, {"version": tools.VERSION,
                                     "endpoints": sorted(API)}, head_only)
