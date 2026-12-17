@@ -1795,12 +1795,37 @@ const TOOLS = [
  run: async v => {
    try {
      const r = await api("/api/page-speed", v);
-     const opps = (r.opportunities || []).map(o => `<li>${esc(o.title)}${o.savings ? " — " + esc(o.savings) : ""}</li>`).join("");
-     return jsonResult(r, stats({performance: (r.performance ?? "—") + " / 100", accessibility: (r.accessibility ?? "—") + " / 100",
-       best_practices: (r.best_practices ?? "—") + " / 100", seo: (r.seo ?? "—") + " / 100",
-       largest_contentful_paint: r.largest_contentful_paint || "—", cumulative_layout_shift: r.cumulative_layout_shift || "—"}) +
-       (opps ? "<h3>Top improvements (Google)</h3><ul>" + opps + "</ul>" : "") +
-       '<p class="muted">Real data from Google PageSpeed Insights (Lighthouse), ' + esc(r.strategy || "mobile") + ' test. Takes up to a minute.</p>');
+     const ring = (label, val) => `<div class="stat"><span>${esc(label)}</span><strong>${val ?? "—"} / 100</strong></div>`;
+     let html = `<p class="muted">Report: ${esc(r.report_time || "")} · ${esc(r.url || "")} · ${esc(r.strategy || "mobile")} · Lighthouse ${esc(r.lighthouse_version || "")}</p>`;
+     const fd = r.field_data || r.origin_field_data;
+     if (fd) {
+       html += `<h3>Core Web Vitals — real users (Chrome UX Report, 28 days)</h3><p><strong>Assessment: ${esc(fd.overall || "—")}</strong>${r.field_data ? " (this URL)" : " (whole origin)"}</p><div class="stats">` +
+         Object.entries(fd.metrics).map(([k,m]) => `<div class="stat"><span>${esc(k)}</span><strong>${esc(m.value)}</strong><span>${esc(m.category)}</span></div>`).join("") + "</div>";
+     } else {
+       html += '<p class="muted">Core Web Vitals field data: not enough real-user samples in Chrome UX Report for this URL yet. Lab results below are from Google Lighthouse.</p>';
+     }
+     html += '<h3>Diagnose performance issues</h3><div class="stats">' +
+       ring("Performance", r.performance) + ring("Accessibility", r.accessibility) +
+       ring("Best Practices", r.best_practices) + ring("SEO", r.seo) + "</div>";
+     html += '<h3>Metrics (lab test)</h3><div class="stats">' +
+       [["First Contentful Paint",r.first_contentful_paint],["Largest Contentful Paint",r.largest_contentful_paint],
+        ["Total Blocking Time",r.total_blocking_time],["Cumulative Layout Shift",r.cumulative_layout_shift],
+        ["Speed Index",r.speed_index]].map(([k,val]) =>
+        `<div class="stat"><span>${esc(k)}</span><strong>${esc(val || "—")}</strong></div>`).join("") + "</div>";
+     if (r.screenshot) html += `<h3>Final Screenshot</h3><img src="${r.screenshot}" alt="Page screenshot from Google Lighthouse" style="max-width:320px;width:100%;border-radius:12px">`;
+     const names = {performance:"Performance insights & diagnostics",accessibility:"Accessibility issues",
+       "best-practices":"Best Practices issues",seo:"SEO issues"};
+     for (const [key,label] of Object.entries(names)) {
+       const g = (r.audit_groups || {})[key]; if (!g) continue;
+       html += `<h3>${esc(label)}</h3>`;
+       html += g.failed.length ? "<ul>" + g.failed.map(a =>
+         `<li>${esc(a.title)}${a.value ? " — " + esc(a.value) : ""}</li>`).join("") + "</ul>"
+         : "<p>✅ No failed audits.</p>";
+       html += `<p class="muted">Passed audits: ${g.passed}</p>`;
+     }
+     html += '<p class="muted">Real data from Google PageSpeed Insights. Values are estimated and may vary. 0–49 poor · 50–89 needs improvement · 90–100 good.</p>';
+     const {screenshot, ...rest} = r;
+     return jsonResult(rest, html);
    } catch (e) {
      if (!/not configured/i.test(e.message || "")) throw e;
      const r = await api("/api/meta-analyzer", v);

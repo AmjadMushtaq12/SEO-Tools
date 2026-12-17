@@ -218,20 +218,46 @@ def page_speed(data):
         return round(v*100) if isinstance(v,(int,float)) else None
     def metric(k):
         a=audits.get(k) or {}; return a.get("displayValue") or ""
-    opps=[]
-    for a in audits.values():
-        d=a.get("details") or {}
-        if d.get("type")=="opportunity" and (a.get("score") is not None and a.get("score")<0.9):
-            opps.append({"title":a.get("title",""),"savings":a.get("displayValue","")})
-    return {"url":payload.get("id") or url,"strategy":strategy,"source":"Google PageSpeed Insights (real Lighthouse data)",
+    # Field data: real users (Chrome UX Report), if Google has enough samples
+    def field(exp):
+        if not exp: return None
+        ms=exp.get("metrics") or {}; out={"overall":exp.get("overall_category",""),"metrics":{}}
+        labels={"LARGEST_CONTENTFUL_PAINT_MS":("LCP","s",1000),"INTERACTION_TO_NEXT_PAINT":("INP","ms",1),
+          "CUMULATIVE_LAYOUT_SHIFT_SCORE":("CLS","",100),"FIRST_CONTENTFUL_PAINT_MS":("FCP","s",1000),
+          "EXPERIMENTAL_TIME_TO_FIRST_BYTE":("TTFB","s",1000)}
+        for k,(label,unit,div) in labels.items():
+            m=ms.get(k)
+            if m and m.get("percentile") is not None:
+                val=m["percentile"]/div
+                out["metrics"][label]={"value":(f"{val:.2f}".rstrip("0").rstrip(".")+" "+unit).strip(),
+                  "category":m.get("category","")}
+        return out if out["metrics"] else None
+    # Audits grouped: failed insights/diagnostics + passed counts per category
+    groups={}
+    for ckey,cat in cats.items():
+        failed=[]; passed=0
+        for ref in cat.get("auditRefs") or []:
+            a=audits.get(ref.get("id")) or {}
+            if a.get("scoreDisplayMode") in ("notApplicable","manual","informative"): continue
+            if a.get("score")==1: passed+=1
+            elif isinstance(a.get("score"),(int,float)) and a["score"]<0.9:
+                failed.append({"title":a.get("title",""),"value":a.get("displayValue","")})
+        groups[ckey]={"failed":failed[:12],"passed":passed}
+    shot=((audits.get("final-screenshot") or {}).get("details") or {}).get("data","")
+    if len(shot)>400000: shot=""
+    return {"url":payload.get("id") or url,"strategy":strategy,
+      "source":"Google PageSpeed Insights (real Lighthouse data)",
+      "report_time":lh.get("fetchTime",""),"lighthouse_version":lh.get("lighthouseVersion",""),
       "performance":score("performance"),"accessibility":score("accessibility"),
       "best_practices":score("best-practices"),"seo":score("seo"),
       "first_contentful_paint":metric("first-contentful-paint"),
       "largest_contentful_paint":metric("largest-contentful-paint"),
       "total_blocking_time":metric("total-blocking-time"),
       "cumulative_layout_shift":metric("cumulative-layout-shift"),
-      "speed_index":metric("speed-index"),"opportunities":opps[:6]}
-
+      "speed_index":metric("speed-index"),
+      "field_data":field(payload.get("loadingExperience")),
+      "origin_field_data":field(payload.get("originLoadingExperience")),
+      "audit_groups":groups,"screenshot":shot}
 
 API = {
     "/api/ai-design": ai_design,
