@@ -318,23 +318,26 @@ def ai_image(data):
 def traffic_checker(data):
     """Similarweb traffic via RapidAPI. Key server-side only."""
     key=(os.environ.get("RAPIDAPI_KEY") or os.environ.get("rapidapi_key") or "").strip()
-    host=(os.environ.get("RAPIDAPI_SIMILARWEB_HOST") or "similarweb12.p.rapidapi.com").strip()
+    host=(os.environ.get("RAPIDAPI_SIMILARWEB_HOST") or "similarweb-website-traffic-domain-insights.p.rapidapi.com").strip()
     if not key:
         raise ValueError("Traffic data is not configured yet. Try Load Sample Data.")
     domain=str(data.get("domain","")).strip().lower()
     domain=domain.replace("https://","").replace("http://","").removeprefix("www.").split("/")[0]
     if "." not in domain: raise ValueError("Enter a valid website, e.g. example.com")
     from urllib.parse import quote
-    req=urllib.request.Request(f"https://{host}/v2/traffic?domain={quote(domain)}",
-      headers={"X-RapidAPI-Key":key,"X-RapidAPI-Host":host,"Accept":"application/json"})
-    try:
-        with urllib.request.urlopen(req,timeout=30) as resp:
-            return json.loads(resp.read().decode())
-    except urllib.error.HTTPError as e:
-        if e.code==429: raise ValueError("Monthly traffic API limit reached. Cached/sample data still works.")
-        raise ValueError(f"Traffic API error ({e.code}). Check domain and try again.")
-    except Exception as e:
-        raise ValueError(f"Traffic request failed: {e}")
+    for path in (f"/getDomainOverview?domain={quote(domain)}",f"/domain?domain={quote(domain)}",
+                 f"/v1/domain?domain={quote(domain)}",f"/traffic?domain={quote(domain)}"):
+        req=urllib.request.Request(f"https://{host}{path}",
+          headers={"X-RapidAPI-Key":key,"X-RapidAPI-Host":host,"Accept":"application/json"})
+        try:
+            with urllib.request.urlopen(req,timeout=30) as resp:
+                return json.loads(resp.read().decode())
+        except urllib.error.HTTPError as e:
+            if e.code==429: raise ValueError("Monthly traffic API limit reached. Cached/sample data still works.")
+            if e.code!=404: raise ValueError(f"Traffic API error ({e.code}).")
+        except Exception as e:
+            raise ValueError(f"Traffic request failed: {e}")
+    raise ValueError("Traffic API endpoint not found (404).")
 
 API = {
     "/api/ai-design": ai_design,
