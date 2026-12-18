@@ -333,7 +333,10 @@ def traffic_checker(data):
                 return json.loads(resp.read().decode())
         except urllib.error.HTTPError as e:
             if e.code==429: raise ValueError("Monthly traffic API limit reached. Cached/sample data still works.")
-            if e.code!=404: raise ValueError(f"Traffic API error ({e.code}).")
+            if e.code!=404:
+                try: detail=e.read().decode()[:200]
+                except Exception: detail=""
+                raise ValueError(f"Traffic API error ({e.code}): {detail}")
         except Exception as e:
             raise ValueError(f"Traffic request failed: {e}")
     raise ValueError("Traffic API endpoint not found (404).")
