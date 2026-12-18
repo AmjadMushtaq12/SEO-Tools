@@ -292,12 +292,28 @@ def ai_image(data):
             detail=""
             try: detail=json.loads(e.read())["error"]["message"][:200]
             except Exception: pass
-            if e.code==429: raise ValueError("Free AI image limit reached for now. Try again later.")
+            if e.code==429: break
             last=f"AI image error (Gemini {e.code}): {detail}"
             if e.code not in (400,404,500,503): break
         except Exception as e:
             last=f"AI image request failed: {e}"
-    raise ValueError(last or "AI image failed. Try again.")
+    # Free fallback: Pollinations image generation (no key), with retry
+    import base64, time
+    from urllib.parse import quote
+    img_prompt=quote(prompt[:400])
+    for attempt in range(3):
+        try:
+            req=urllib.request.Request(
+              f"https://image.pollinations.ai/prompt/{img_prompt}?width=1024&height=1024&nologo=true&seed={attempt}",
+              headers={"User-Agent":"TinyBeeLab/1.0"})
+            with urllib.request.urlopen(req,timeout=50) as resp:
+                data=resp.read(); ctype=resp.headers.get_content_type()
+            if ctype.startswith("image/") and len(data)>5000:
+                return {"image":"data:"+ctype+";base64,"+base64.b64encode(data).decode()}
+        except Exception:
+            pass
+        time.sleep(4)
+    raise ValueError("Free AI image limit reached for now. Try again in a minute.")
 
 API = {
     "/api/ai-design": ai_design,
