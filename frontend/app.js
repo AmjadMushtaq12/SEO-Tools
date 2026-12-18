@@ -261,6 +261,34 @@ async function runDesign(v, w, h, id, isProfile) {
     download: blob ? {name: id + "-" + w + "x" + h + ".png", blob} : null};
 }
 
+const TRAFFIC_SAMPLE = {SiteName:"github.com",Description:"Sample data (GitHub) — for UI testing only.",GlobalRank:{Rank:40},CountryRank:{CountryCode:"US",Rank:73},Engagments:{BounceRate:"0.3597",PagePerVisit:"5.67",Visits:"744024923",TimeOnSite:"386.77"},EstimatedMonthlyVisits:{"2026-09-01":645466516,"2026-10-01":745628929,"2026-11-01":744024923},TrafficSources:{Direct:0.5213,SearchOrganic:0.2429,SocialOrganic:0.1024,Referrals:0.0935,Mail:0.0116,GenAi:0.0229,SearchPaid:0.0003,SocialPaid:0.002,DisplayAds:0.003},TopCountryShares:[{CountryCode:"US",Value:0.1836},{CountryCode:"CN",Value:0.1211},{CountryCode:"IN",Value:0.0895},{CountryCode:"RU",Value:0.0688},{CountryCode:"DE",Value:0.0432}],TopKeywords:[{Name:"github",Volume:11757220,Cpc:1.4}],AiTrafficDetails:{TotalVisits:16311792,Traffic:{Distribution:{Chatbots:[{Name:"chatgpt.com",Value:82.0},{Name:"claude.ai",Value:8.28},{Name:"gemini.google.com",Value:7.69}]}}}};
+function fmtNum(n){n=+n||0;if(n>=1e9)return (n/1e9).toFixed(1)+"B";if(n>=1e6)return (n/1e6).toFixed(1)+"M";if(n>=1e3)return (n/1e3).toFixed(1)+"K";return ""+Math.round(n);}
+function fmtDur(s){s=Math.round(+s||0);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
+function flagEmoji(cc){return (cc||"").toUpperCase().replace(/./g,c=>String.fromCodePoint(127397+c.charCodeAt(0)));}
+function trafficDashboard(d,cached){
+  const e=d.Engagments||{},ts=d.TrafficSources||{};
+  const sources=[["Search",(ts.SearchOrganic||0)+(ts.SearchPaid||0)],["Direct",ts.Direct||0],["Referrals",ts.Referrals||0],["Social",(ts.SocialOrganic||0)+(ts.SocialPaid||0)],["Mail",ts.Mail||0],["AI (GenAI)",ts.GenAi||0],["Paid / Ads",(ts.DisplayAds||0)+(ts.SearchPaid||0)]].sort((a,b)=>b[1]-a[1]);
+  const bar=(label,val)=>`<div style="margin:6px 0"><div style="display:flex;justify-content:space-between"><span>${esc(label)}</span><b>${(val*100).toFixed(1)}%</b></div><div style="height:10px;background:#eee;border-radius:6px;overflow:hidden"><div style="height:100%;width:${Math.min(100,val*100)}%;background:linear-gradient(90deg,#ef4444,#db2777,#f97316)"></div></div></div>`;
+  let html=`<h3>${esc(d.SiteName||"")}</h3><p>${esc(d.Description||d.Desc||"")}</p>
+  <p><b>Global Rank:</b> #${esc((d.GlobalRank||{}).Rank??"—")} &nbsp; <b>Country Rank:</b> ${esc((d.CountryRank||{}).CountryCode||"")} #${esc((d.CountryRank||{}).Rank??"—")}${cached?' &nbsp; <span class="muted">(cached, &lt;7 days)</span>':""}</p>
+  <div class="stats">
+   <div class="stat"><span>Estimated Monthly Visits</span><strong>${fmtNum(e.Visits)}</strong></div>
+   <div class="stat"><span>Bounce Rate</span><strong>${((+e.BounceRate||0)*100).toFixed(1)}%</strong></div>
+   <div class="stat"><span>Pages per Visit</span><strong>${(+e.PagePerVisit||0).toFixed(2)}</strong></div>
+   <div class="stat"><span>Avg Visit Duration</span><strong>${fmtDur(e.TimeOnSite)}</strong></div></div>`;
+  const months=Object.entries(d.EstimatedMonthlyVisits||{});
+  if(months.length)html+="<h3>Monthly visits history</h3><ul>"+months.map(([m,v])=>`<li>${esc(m.slice(0,7))}: <b>${fmtNum(v)}</b></li>`).join("")+"</ul>";
+  html+="<h3>Traffic Sources</h3>"+sources.map(([l,v])=>bar(l,v)).join("");
+  const countries=d.TopCountryShares||[];
+  if(countries.length)html+="<h3>Top Countries</h3>"+countries.map(c=>bar(flagEmoji(c.CountryCode)+" "+(c.CountryCode||""),c.Value||0)).join("");
+  const kw=d.TopKeywords||[];
+  if(kw.length)html+="<h3>Top Keywords</h3><ul>"+kw.map(k=>`<li><b>${esc(k.Name)}</b> — volume ${fmtNum(k.Volume)}${k.Cpc?" · CPC $"+esc(k.Cpc):""}</li>`).join("")+"</ul>";
+  const ai=((d.AiTrafficDetails||{}).Traffic||{}).Distribution;
+  if(ai&&(ai.Chatbots||[]).length)html+="<h3>AI Referrals</h3><ul>"+ai.Chatbots.map(c=>`<li>${esc(c.Name)} — ${(+c.Value).toFixed(1)}%</li>`).join("")+"</ul>";
+  html+='<p class="muted">Estimated data from Similarweb. Results cached 7 days to protect API quota.</p>';
+  return jsonResult(d,html);
+}
+
 const lengthWarnings = (title, description) => {
   const w = [];
   if (title && (title.length < 30 || title.length > 60))
@@ -2469,6 +2497,25 @@ const TOOLS = [
   {k: "style", label: "Color style", type: "select", options: ["Ocean","Sunset","Forest","Royal","Rose","Midnight","Gold","Mono"]},
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1080, "youtube-channel-icon-maker", true)},
+{id: "traffic-checker", icon: "📈", name: "Website Traffic Checker", cat: "Analysis",
+ desc: "Check estimated monthly visits, bounce rate, traffic sources, top countries and keywords for any website (Similarweb data).",
+ fields: [URLF("url", "Website URL")],
+ sample: {url: "https://github.com"},
+ run: async v => {
+   const host = (v.url || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0].split("?")[0];
+   if (!host.includes(".")) throw new Error("Enter a valid website, e.g. example.com");
+   const cacheKey = "tbl_traffic_" + host;
+   let d = null, cached = false;
+   try {
+     const c = JSON.parse(localStorage.getItem(cacheKey) || "null");
+     if (c && Date.now() - c.at < 7 * 24 * 3600 * 1000) { d = c.data; cached = true; }
+   } catch (e) {}
+   if (!d) {
+     d = await api("/api/traffic-checker", {domain: host});
+     try { localStorage.setItem(cacheKey, JSON.stringify({at: Date.now(), data: d})); } catch (e) {}
+   }
+   return trafficDashboard(d, cached);
+ }},
 ];
 
 /* Export for the Node test-suite; harmless in the browser. */
@@ -3002,6 +3049,15 @@ function openTool(id) {
   if (isDesign) { window._lastDesign = ""; setupAiDesign();
     $("#result").innerHTML = '<p class="muted">Describe your design above and press ✨ Generate — your image will appear here.</p>'; }
   else { const ap = $("#aiDesignPanel"); if (ap) ap.remove(); }
+  const oldSb = $("#trafficSampleBtn"); if (oldSb) oldSb.remove();
+  if (current.id === "traffic-checker") {
+    const sb = document.createElement("button");
+    sb.id = "trafficSampleBtn"; sb.type = "button"; sb.className = "ghost";
+    sb.textContent = "Load Sample Data";
+    sb.addEventListener("click", () => { const r = trafficDashboard(TRAFFIC_SAMPLE, false);
+      $("#result").innerHTML = '<p class="muted">Sample data for UI testing — not a live lookup.</p>' + r.html; });
+    document.querySelector(".actions").appendChild(sb);
+  }
   if (!isDesign && LIVE_TOOLS.has(current.id)) scheduleLiveRun();
   window.scrollTo(0, 0);
 }
