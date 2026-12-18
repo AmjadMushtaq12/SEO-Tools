@@ -261,9 +261,48 @@ def page_speed(data):
       "origin_field_data":field(payload.get("originLoadingExperience")),
       "audit_groups":groups,"screenshot":shot}
 
+def ai_image(data):
+    """Real AI image generation via Gemini image model. Key server-side only."""
+    key=(os.environ.get("GEMINI_API_KEY") or os.environ.get("gemini_api_key") or "").strip()
+    if not key: raise ValueError("AI is not configured yet.")
+    topic=str(data.get("topic","")).strip()[:500]
+    tool=str(data.get("tool","social media design")).strip()[:80]
+    reference=str(data.get("reference","")).strip()[:300]
+    if len(topic)<3: raise ValueError("Please describe your design first.")
+    prompt=(f"Create a high-quality {tool} image. Subject: {topic}. "
+      + (f"Edit reference: previous design was {reference}; apply the requested change. " if reference else "")
+      + "Photorealistic or polished illustration as fits the subject, vibrant, professional, "
+        "no text, no words, no letters, no watermark, no logo.")
+    payload=json.dumps({"contents":[{"parts":[{"text":prompt}]}],
+      "generationConfig":{"responseModalities":["IMAGE"]}}).encode()
+    last=""
+    for model in ("gemini-2.5-flash-image","gemini-3.1-flash-image","gemini-2.0-flash-preview-image-generation"):
+        req=urllib.request.Request(
+          f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+          data=payload,headers={"Content-Type":"application/json","x-goog-api-key":key})
+        try:
+            with urllib.request.urlopen(req,timeout=50) as resp:
+                result=json.loads(resp.read())
+            for part in result["candidates"][0]["content"]["parts"]:
+                inline=part.get("inlineData") or part.get("inline_data")
+                if inline and inline.get("data"):
+                    return {"image":"data:"+(inline.get("mimeType") or "image/png")+";base64,"+inline["data"]}
+            last="AI returned no image. Try describing it differently."
+        except urllib.error.HTTPError as e:
+            detail=""
+            try: detail=json.loads(e.read())["error"]["message"][:200]
+            except Exception: pass
+            if e.code==429: raise ValueError("Free AI image limit reached for now. Try again later.")
+            last=f"AI image error (Gemini {e.code}): {detail}"
+            if e.code not in (400,404,500,503): break
+        except Exception as e:
+            last=f"AI image request failed: {e}"
+    raise ValueError(last or "AI image failed. Try again.")
+
 API = {
     "/api/ai-design": ai_design,
     "/api/ai-text": ai_text,
+    "/api/ai-image": ai_image,
     "/api/page-speed": page_speed,
     "/api/word-counter": _api(tools.word_stats, "text"),
     "/api/keyword-density": _api(tools.keyword_density, "text", "keyword"),

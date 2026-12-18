@@ -204,6 +204,16 @@ async function runDesign(v, w, h, id, isProfile) {
   const grad = ctx.createLinearGradient(0, 0, w, h);
   grad.addColorStop(0, c1); grad.addColorStop(1, c2);
   ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+  if (v.bgImage) {
+    const img = new Image();
+    await new Promise(res => { img.onload = res; img.onerror = res; img.src = v.bgImage; });
+    if (img.width) {
+      const scale = Math.max(w / img.width, h / img.height);
+      const dw = img.width * scale, dh = img.height * scale;
+      ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      ctx.fillStyle = "rgba(0,0,0,.38)"; ctx.fillRect(0, 0, w, h);
+    }
+  }
   ctx.save(); ctx.globalAlpha = 0.16; ctx.fillStyle = ink; ctx.strokeStyle = ink;
   if (v.pattern === "Circles") {
     for (let i = 0; i < 14; i++) {
@@ -2196,7 +2206,7 @@ const TOOLS = [
      {name: "extracted-text.txt", content: text});
  }},
 {id: "facebook-cover-maker", icon: "🖼️", name: "Facebook Cover Maker", cat: "Design",
- desc: "Design a Facebook Cover cover/banner at the exact 1640×924 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Facebook Cover cover/banner at the exact 1640×924 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2204,7 +2214,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1640, 924, "facebook-cover-maker", false)},
 {id: "youtube-banner-maker", icon: "🖼️", name: "YouTube Banner Maker", cat: "Design",
- desc: "Design a YouTube Banner cover/banner at the exact 2560×1440 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a YouTube Banner cover/banner at the exact 2560×1440 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2212,7 +2222,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 2560, 1440, "youtube-banner-maker", false)},
 {id: "twitch-banner-maker", icon: "🖼️", name: "Twitch Banner Maker", cat: "Design",
- desc: "Design a Twitch Banner cover/banner at the exact 1200×480 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Twitch Banner cover/banner at the exact 1200×480 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2220,7 +2230,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1200, 480, "twitch-banner-maker", false)},
 {id: "linkedin-banner-maker", icon: "🖼️", name: "LinkedIn Banner Maker", cat: "Design",
- desc: "Design a LinkedIn Banner cover/banner at the exact 1584×396 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a LinkedIn Banner cover/banner at the exact 1584×396 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2228,7 +2238,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1584, 396, "linkedin-banner-maker", false)},
 {id: "facebook-event-cover-maker", icon: "🖼️", name: "Facebook Event Cover Maker", cat: "Design",
- desc: "Design a Facebook Event Cover cover/banner at the exact 1920×1005 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Facebook Event Cover cover/banner at the exact 1920×1005 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2236,7 +2246,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1920, 1005, "facebook-event-cover-maker", false)},
 {id: "soundcloud-banner-maker", icon: "🖼️", name: "SoundCloud Banner Maker", cat: "Design",
- desc: "Design a SoundCloud Banner cover/banner at the exact 2480×520 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a SoundCloud Banner cover/banner at the exact 2480×520 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2244,7 +2254,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 2480, 520, "soundcloud-banner-maker", false)},
 {id: "twitter-header-maker", icon: "🖼️", name: "Twitter Header Maker", cat: "Design",
- desc: "Design a Twitter Header cover/banner at the exact 1500×500 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Twitter Header cover/banner at the exact 1500×500 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2252,7 +2262,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1500, 500, "twitter-header-maker", false)},
 {id: "pinterest-board-cover-maker", icon: "🖼️", name: "Pinterest Board Cover Maker", cat: "Design",
- desc: "Design a Pinterest Board Cover cover/banner at the exact 1000×1000 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Pinterest Board Cover cover/banner at the exact 1000×1000 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2260,7 +2270,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1000, 1000, "pinterest-board-cover-maker", false)},
 {id: "zoom-background-maker", icon: "🖼️", name: "Zoom Background Maker", cat: "Design",
- desc: "Design a Zoom Background cover/banner at the exact 1920×1080 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Zoom Background cover/banner at the exact 1920×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2268,7 +2278,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1920, 1080, "zoom-background-maker", false)},
 {id: "etsy-banner-maker", icon: "🖼️", name: "Etsy Banner Maker", cat: "Design",
- desc: "Design a Etsy Banner cover/banner at the exact 3360×840 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Etsy Banner cover/banner at the exact 3360×840 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2276,7 +2286,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 3360, 840, "etsy-banner-maker", false)},
 {id: "tumblr-banner-maker", icon: "🖼️", name: "Tumblr Banner Maker", cat: "Design",
- desc: "Design a Tumblr Banner cover/banner at the exact 3000×1055 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Tumblr Banner cover/banner at the exact 3000×1055 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2284,7 +2294,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 3000, 1055, "tumblr-banner-maker", false)},
 {id: "instagram-post-maker", icon: "📱", name: "Instagram Post Maker", cat: "Design",
- desc: "Design a Instagram Post post design at the exact 1080×1080 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Instagram Post post design at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2292,7 +2302,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1080, "instagram-post-maker", false)},
 {id: "instagram-story-maker", icon: "📱", name: "Instagram Story Maker", cat: "Design",
- desc: "Design a Instagram Story post design at the exact 1080×1920 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Instagram Story post design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2300,7 +2310,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1920, "instagram-story-maker", false)},
 {id: "facebook-post-maker", icon: "📱", name: "Facebook Post Maker", cat: "Design",
- desc: "Design a Facebook Post post design at the exact 1200×630 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Facebook Post post design at the exact 1200×630 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2308,7 +2318,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1200, 630, "facebook-post-maker", false)},
 {id: "facebook-story-maker", icon: "📱", name: "Facebook Story Maker", cat: "Design",
- desc: "Design a Facebook Story post design at the exact 1080×1920 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Facebook Story post design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2316,7 +2326,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1920, "facebook-story-maker", false)},
 {id: "facebook-ad-maker", icon: "📱", name: "Facebook Ad Maker", cat: "Design",
- desc: "Design a Facebook Ad post design at the exact 1200×628 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Facebook Ad post design at the exact 1200×628 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2324,7 +2334,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1200, 628, "facebook-ad-maker", false)},
 {id: "twitter-post-maker", icon: "📱", name: "Twitter Post Maker", cat: "Design",
- desc: "Design a Twitter Post post design at the exact 1600×900 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Twitter Post post design at the exact 1600×900 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2332,7 +2342,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1600, 900, "twitter-post-maker", false)},
 {id: "linkedin-post-maker", icon: "📱", name: "LinkedIn Post Maker", cat: "Design",
- desc: "Design a LinkedIn Post post design at the exact 1200×627 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a LinkedIn Post post design at the exact 1200×627 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2340,7 +2350,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1200, 627, "linkedin-post-maker", false)},
 {id: "pinterest-pin-maker", icon: "📱", name: "Pinterest Pin Maker", cat: "Design",
- desc: "Design a Pinterest Pin post design at the exact 1000×1500 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Pinterest Pin post design at the exact 1000×1500 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2348,7 +2358,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1000, 1500, "pinterest-pin-maker", false)},
 {id: "tiktok-video-cover-maker", icon: "📱", name: "TikTok Video Cover Maker", cat: "Design",
- desc: "Design a TikTok Video Cover post design at the exact 1080×1920 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a TikTok Video Cover post design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2356,7 +2366,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1920, "tiktok-video-cover-maker", false)},
 {id: "instagram-reel-cover-maker", icon: "📱", name: "Instagram Reel Cover Maker", cat: "Design",
- desc: "Design a Instagram Reel Cover post design at the exact 1080×1920 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Instagram Reel Cover post design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2364,7 +2374,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1920, "instagram-reel-cover-maker", false)},
 {id: "youtube-shorts-cover-maker", icon: "📱", name: "YouTube Shorts Cover Maker", cat: "Design",
- desc: "Design a YouTube Shorts Cover post design at the exact 1080×1920 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a YouTube Shorts Cover post design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2372,7 +2382,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1920, "youtube-shorts-cover-maker", false)},
 {id: "youtube-thumbnail-maker", icon: "📱", name: "YouTube Thumbnail Maker", cat: "Design",
- desc: "Design a YouTube Thumbnail post design at the exact 1920×1080 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a YouTube Thumbnail post design at the exact 1920×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2380,7 +2390,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1920, 1080, "youtube-thumbnail-maker", false)},
 {id: "whatsapp-story-maker", icon: "📱", name: "WhatsApp Story Maker", cat: "Design",
- desc: "Design a WhatsApp Story post design at the exact 1080×1920 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a WhatsApp Story post design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2388,7 +2398,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1920, "whatsapp-story-maker", false)},
 {id: "snapchat-design-maker", icon: "📱", name: "Snapchat Design Maker", cat: "Design",
- desc: "Design a Snapchat Design post design at the exact 1080×1920 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Snapchat Design post design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2396,7 +2406,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1920, "snapchat-design-maker", false)},
 {id: "facebook-profile-picture-maker", icon: "👤", name: "Facebook Profile Picture Maker", cat: "Design",
- desc: "Design a Facebook Profile Picture profile picture at the exact 1080×1080 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Facebook Profile Picture profile picture at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Name", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Name"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2404,7 +2414,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1080, "facebook-profile-picture-maker", true)},
 {id: "instagram-profile-picture-maker", icon: "👤", name: "Instagram Profile Picture Maker", cat: "Design",
- desc: "Design a Instagram Profile Picture profile picture at the exact 1080×1080 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Instagram Profile Picture profile picture at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Name", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Name"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2412,7 +2422,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1080, "instagram-profile-picture-maker", true)},
 {id: "linkedin-profile-picture-maker", icon: "👤", name: "LinkedIn Profile Picture Maker", cat: "Design",
- desc: "Design a LinkedIn Profile Picture profile picture at the exact 1080×1080 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a LinkedIn Profile Picture profile picture at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Name", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Name"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2420,7 +2430,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1080, "linkedin-profile-picture-maker", true)},
 {id: "pinterest-profile-picture-maker", icon: "👤", name: "Pinterest Profile Picture Maker", cat: "Design",
- desc: "Design a Pinterest Profile Picture profile picture at the exact 1080×1080 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Pinterest Profile Picture profile picture at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Name", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Name"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2428,7 +2438,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1080, "pinterest-profile-picture-maker", true)},
 {id: "soundcloud-profile-picture-maker", icon: "👤", name: "SoundCloud Profile Picture Maker", cat: "Design",
- desc: "Design a SoundCloud Profile Picture profile picture at the exact 1080×1080 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a SoundCloud Profile Picture profile picture at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Name", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Name"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2436,7 +2446,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1080, "soundcloud-profile-picture-maker", true)},
 {id: "tumblr-profile-picture-maker", icon: "👤", name: "Tumblr Profile Picture Maker", cat: "Design",
- desc: "Design a Tumblr Profile Picture profile picture at the exact 1080×1080 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Tumblr Profile Picture profile picture at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Name", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Name"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2444,7 +2454,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1080, "tumblr-profile-picture-maker", true)},
 {id: "twitch-profile-picture-maker", icon: "👤", name: "Twitch Profile Picture Maker", cat: "Design",
- desc: "Design a Twitch Profile Picture profile picture at the exact 1080×1080 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a Twitch Profile Picture profile picture at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Name", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Name"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2452,7 +2462,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1080, "twitch-profile-picture-maker", true)},
 {id: "youtube-channel-icon-maker", icon: "👤", name: "YouTube Channel Icon Maker", cat: "Design",
- desc: "Design a YouTube Channel Icon profile picture at the exact 1080×1080 size. Add your text, pick a style, download PNG free.",
+ desc: "Design a YouTube Channel Icon profile picture at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Name", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Name"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2927,11 +2937,17 @@ function setupAiDesign() {
     status.textContent = "⏳ AI is creating your design…";
     showLoadBar();
     try {
-      const res = await fetch("/api/ai-design", {
-        method: "POST", headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({topic, tool: current.name, reference: window._lastDesign || ""})});
+      status.textContent = "⏳ AI is generating your image… (10-30 seconds)";
+      const [res, imgRes] = await Promise.all([
+        fetch("/api/ai-design", {method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({topic, tool: current.name, reference: window._lastDesign || ""})}),
+        fetch("/api/ai-image", {method: "POST", headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({topic, tool: current.name, reference: window._lastDesign || ""})})]);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "AI failed");
+      const imgData = await imgRes.json();
+      if (!imgRes.ok) throw new Error(imgData.error || "AI image failed");
+      window._bgImage = imgData.image;
       if ($("#f_headline")) $("#f_headline").value = data.headline;
       if ($("#f_subtext")) $("#f_subtext").value = data.subtext;
       if ($("#f_style")) $("#f_style").value = data.style;
@@ -3016,7 +3032,8 @@ async function runCurrent() {
       '<p><span class="spinner"></span>Running — live checks can take a few seconds…</p>';
   }, 500);
   try {
-    lastResult = await current.run(collectValues());
+    const _vals = collectValues(); if (current.cat === "Design") _vals.bgImage = window._bgImage || "";
+    lastResult = await current.run(_vals);
     $("#result").innerHTML = lastResult.html;
     $("#copyBtn").hidden = !lastResult.text;
     $("#downloadBtn").hidden = !lastResult.download;
