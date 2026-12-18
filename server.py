@@ -360,11 +360,39 @@ def traffic_checker(data):
             raise ValueError(f"Traffic request failed: {e}")
     raise ValueError("Traffic service busy right now — please try again in a minute.")
 
+def plagiarism_checker(data):
+    """Winston AI plagiarism API. Key server-side only (Vercel env)."""
+    key=""
+    for name in ("Tinybeelabapi_westonai","WINSTON_API_KEY","winston_api_key","WESTON_API_KEY","weston_api_key"):
+        key=(os.environ.get(name) or "").strip()
+        if key: break
+    if not key:
+        raise ValueError("Plagiarism checker is not configured yet.")
+    text=str(data.get("text","")).strip()
+    if len(text)<100: raise ValueError("Enter at least 100 characters to check.")
+    if len(text)>20000: raise ValueError("Please check up to 20,000 characters at a time.")
+    body=json.dumps({"text":text,"language":"auto","country":"us"}).encode()
+    req=urllib.request.Request("https://api.gowinston.ai/v2/plagiarism",data=body,
+      headers={"Authorization":"Bearer "+key,"Content-Type":"application/json","User-Agent":"Mozilla/5.0 TinyBeeLab"})
+    try:
+        with urllib.request.urlopen(req,timeout=55) as resp:
+            return json.loads(resp.read().decode())
+    except urllib.error.HTTPError as e:
+        try: detail=e.read().decode()[:250]
+        except Exception: detail=""
+        if e.code in (401,403): raise ValueError("Plagiarism API key was rejected — check the Vercel variable name/value.")
+        if e.code==429: raise ValueError("Plagiarism API credits/limit reached.")
+        raise ValueError(f"Plagiarism API error ({e.code}): {detail}")
+    except Exception as e:
+        raise ValueError(f"Plagiarism request failed: {e}")
+
+
 API = {
     "/api/ai-design": ai_design,
     "/api/ai-text": ai_text,
     "/api/ai-image": ai_image,
     "/api/traffic-checker": traffic_checker,
+    "/api/plagiarism-checker": plagiarism_checker,
     "/api/page-speed": page_speed,
     "/api/word-counter": _api(tools.word_stats, "text"),
     "/api/keyword-density": _api(tools.keyword_density, "text", "keyword"),
