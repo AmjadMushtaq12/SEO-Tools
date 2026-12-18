@@ -2186,8 +2186,8 @@ const TOOLS = [
      {name: ((v.title || "note").toLowerCase().replace(/[^a-z0-9]+/g, "-") || "note") + ".txt", content});
  }},
 {id: "plagiarism-checker", icon: "🕵️", name: "Plagiarism Checker", cat: "Content",
- desc: "Real plagiarism check powered by Winston AI: similarity score and matching sources. Free limit 100 words per check, minimum 100 characters.",
- fields: [TA("text", "Your text to check (min 100 characters)")],
+ desc: "Real plagiarism check powered by Winston AI: detailed report with score, unique %, matched sources and sentence analysis. Free limit 100 words, minimum 100 characters. Text is sent securely to Winston AI.",
+ fields: [TA("text", "Paste your text here (100 characters minimum, 100 words maximum)")],
  sample: {text: "Search engine optimisation helps your website appear higher in Google results. Good SEO combines useful content, the right keywords, fast pages and quality backlinks for long term growth."},
  run: async v => {
    const text=(v.text||"").trim();
@@ -2196,10 +2196,26 @@ const TOOLS = [
    const r=await fetch("/api/plagiarism-checker",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});
    const d=await r.json().catch(()=>({}));
    if(!r.ok) throw new Error(d.error||"Plagiarism check failed. Try again.");
-   const res=d.result||{}, sources=(d.sources||[]).slice(0,10);
-   const list=sources.length?sources.map(s=>`<li><a href="${esc(s.url||"#")}" target="_blank" rel="noopener">${esc(s.title||s.url||"Source")}</a> — ${esc(String(s.score??""))}%</li>`).join(""):"<li>No matching sources found.</li>";
-   return {html:`<p><b>Plagiarism score: ${esc(String(res.score??0))}%</b></p><p>Words checked: ${esc(String(res.textWordCounts??""))} · Sources: ${esc(String(res.sourceCounts??sources.length))}</p><ul>${list}</ul>`,
-     text:`Plagiarism score: ${res.score??0}%`, raw:d};
+   const res=d.result||{}, sources=d.sources||[];
+   const plag=Number(res.score??0), unique=Math.max(0,100-plag);
+   const sentences=(text.match(/[^.!?\n]+[.!?]+/g)||[text]).map(s=>s.trim()).filter(Boolean);
+   const matchedSeq=(d.indexes||[]).map(i=>String(i.sequence||"").toLowerCase());
+   const sentHtml=sentences.map((s,i)=>{
+     const hit=matchedSeq.some(m=>m&&s.toLowerCase().includes(m.slice(0,40)))||sources.some(src=>(src.plagiarismFound||[]).some(p=>s.toLowerCase().includes(String(p.sequence||"").toLowerCase().slice(0,40))));
+     const color=hit?"#dc2626":"#16a34a", label=hit?"Matched":"Unique";
+     return `<div style="border-left:4px solid ${color};padding:8px 12px;margin:8px 0;background:#F8F9FB;border-radius:8px"><b style="color:${color}">${label}</b> · Sentence ${i+1}<br>${esc(s)}</div>`;
+   }).join("");
+   const srcHtml=sources.length?sources.map(s=>`<div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0"><b>${esc(s.title||s.url||"Source")}</b><br><span>${esc(String(s.score??""))}% match · ${esc(String(s.plagiarismWords??""))} words</span><br><a href="${esc(s.url||"#")}" target="_blank" rel="noopener">Open Source ↗</a></div>`).join(""):"<p>✅ No matching sources found.</p>";
+   const card=(label,val,color)=>`<div style="flex:1;min-width:130px;background:#fff;border:1px solid #e5e7eb;border-top:4px solid ${color};border-radius:14px;padding:14px;text-align:center"><div style="font-size:28px;font-weight:800;color:${color}">${val}</div><div>${label}</div></div>`;
+   const summary=`TinyBeeLab Plagiarism Report\nPlagiarism: ${plag}%\nUnique: ${unique}%\nWords checked: ${res.textWordCounts??""}\nSources: ${res.sourceCounts??sources.length}\n\nOriginal text:\n${text}`;
+   return {html:`<h3>📊 Plagiarism Report</h3>
+     <div style="display:flex;gap:10px;flex-wrap:wrap">${card("Plagiarism",plag+"%","#dc2626")}${card("Unique",unique+"%","#16a34a")}${card("Sources",String(res.sourceCounts??sources.length),"#F4B938")}${card("Words",String(res.textWordCounts??""),"#202936")}</div>
+     <div style="height:14px;border-radius:99px;overflow:hidden;display:flex;margin:14px 0;background:#e5e7eb"><div style="width:${unique}%;background:#16a34a"></div><div style="width:${plag}%;background:#dc2626"></div></div>
+     <details open><summary><b>Sentence Analysis (${sentences.length})</b></summary>${sentHtml}</details>
+     <details open><summary><b>Matched Sources (${sources.length})</b></summary>${srcHtml}</details>
+     <details><summary><b>Original Document</b></summary><p>${esc(text)}</p></details>
+     <p class="muted">Powered by Winston AI. Results identify matching content; review sources before making decisions.</p>`,
+     text:summary, raw:d, download:{name:"tinybeelab-plagiarism-report.txt",content:summary}};
  }},
 {id: "image-to-text", icon: "🔤", name: "Image to Text Converter (OCR)", cat: "Images",
  desc: "Extract text from images, screenshots and photos using OCR, in English or Arabic. Images stay in your browser.",
