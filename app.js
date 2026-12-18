@@ -2676,12 +2676,7 @@ function renderGrid() {
     : "Tip: tap ★ on any tool to save it under Favorites.";
 }
 
-function renderRecent() {
-  const items = recent.map(id => TOOLS.find(t => t.id === id && !t.hidden)).filter(Boolean);
-  $("#recentWrap").hidden = !items.length;
-  $("#recent").innerHTML = items.map(t =>
-    `<a href="/tools/${t.id}/">${t.icon} ${esc(t.name)}</a>`).join("");
-}
+function renderRecent() { var w=document.querySelector("#recentWrap"); if(w) w.hidden=true; }
 
 
 const SITE = "https://seo-tools-delta-six.vercel.app";
