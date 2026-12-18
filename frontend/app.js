@@ -2536,6 +2536,14 @@ const store = {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
   }
 };
+const BRAND = {name: "TinyBeeLab", tagline: "Small tools. Big possibilities.", email: "hello@tinybeelab.com"};
+const CATEGORY_REGISTRY = [
+  {id: "Analysis", label: "Analysis Tools"}, {id: "Content", label: "Content Tools"},
+  {id: "Keywords", label: "Keyword Tools"}, {id: "Meta & Schema", label: "Meta & Schema Tools"},
+  {id: "Technical", label: "Technical SEO Tools"}, {id: "Images", label: "Image Tools"},
+  {id: "Calculators", label: "Calculators"}, {id: "PDF", label: "PDF Tools"},
+  {id: "Design", label: "Design Makers"}];
+const catLabel = id => (CATEGORY_REGISTRY.find(c => c.id === id) || {}).label || id;
 let favorites = store.get("seo_favs", []);
 let recent = store.get("seo_recent", []);
 
@@ -2560,12 +2568,11 @@ $("#themeBtn").addEventListener("click", () => {
   applyTheme();
 });
 
-const categories = ["All", "★ Favorites",
-  ...new Set(TOOLS.map(t => t.cat))];
+const categories = ["All", "★ Favorites", ...CATEGORY_REGISTRY.map(c => c.id)];
 function renderNav() {
   $("#catNav").innerHTML = categories.map(c =>
     `<button type="button" class="${c === activeCat ? "active" : ""}"
-       data-cat="${esc(c)}">${esc(c)}</button>`).join("");
+       data-cat="${esc(c)}">${esc(catLabel(c))}</button>`).join("");
   $("#catNav").querySelectorAll("button").forEach(btn =>
     btn.addEventListener("click", () => {
       activeCat = btn.dataset.cat;
@@ -2591,7 +2598,7 @@ function renderGrid() {
          data-fav="${t.id}" aria-label="Favorite ${esc(t.name)}">★</button>
        <a class="card-link" href="#/tool/${t.id}" aria-label="Open ${esc(t.name)}">
        <div class="icon" aria-hidden="true">${t.icon}</div><h3>${esc(t.name)}</h3>
-       <p>${esc(t.desc)}</p><span class="tag">${esc(t.cat)}</span></a></div>`).join("")
+       <p>${esc(t.desc)}</p><span class="tag">${esc(catLabel(t.cat))}</span></a></div>`).join("")
     : `<p>No tools match${q ? ` “${esc(q)}”` : ""}${activeCat !== "All" ? ` in ${esc(activeCat)}` : ""}. ` +
       (activeCat === "★ Favorites" && !q
         ? "Tap ★ on any tool to save it here."
@@ -2607,7 +2614,7 @@ function renderGrid() {
     }));
   if (filtering && list.length)
     $("#favHint").textContent = list.length + (list.length === 1 ? " tool" : " tools") +
-      (q ? ` matching “${q}”` : ` in ${activeCat}`);
+      (q ? ` matching “${q}”` : ` in ${catLabel(activeCat)}`);
   else $("#favHint").textContent = favorites.length
     ? `★ ${favorites.length} favorite${favorites.length > 1 ? "s" : ""} saved · Tip: press / to search`
     : "Tip: tap ★ on any tool to save it under Favorites.";
@@ -2643,6 +2650,7 @@ function showHome() {
   setMeta("141 Free Online Tools — SEO, PDF, Image & Design | TinyBeeLab",
     "141 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid();
+  const tc = $("#toolCount"); if (tc) tc.textContent = VISIBLE_TOOLS.length;
   window.scrollTo(0, 0);
 }
 
