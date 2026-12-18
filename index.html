@@ -56,7 +56,7 @@
     <a href="/?tool=plagiarism-checker" style="color:#fff;text-decoration:none;font-weight:600">Plagiarism Checker</a>
     <a href="/?tool=grammar-checker" style="color:#fff;text-decoration:none;font-weight:600">Free Grammar Checker</a>
     <a href="/?tool=paraphrasing-tool" style="color:#fff;text-decoration:none;font-weight:600">Paraphrasing Tool</a>
-    <span style="color:#fff;border:1px solid #F4B938;border-radius:8px;padding:6px 10px">🌐 EN</span>
+    <select id="langSel" aria-label="Select language" style="border:1px solid #F4B938;border-radius:8px;padding:8px;background:#202936;color:#fff"></select> <a href="mailto:hello@tinybeelab.com?subject=Report%20Bug" style="color:#fff;text-decoration:none">🐞 Report Bug</a>
   </nav>
   <nav id="catNav" aria-label="Tool categories" hidden></nav>
   <span id="authArea">
@@ -182,5 +182,33 @@
     <p class="muted small">Your account is saved securely in this browser on this device.</p>
   </div>
 </div>
+<script>
+(function(){
+ var langs=[["en","🇬🇧 English - EN"],["ru","🇷🇺 русский - RU"],["es","🇪🇸 Español - ES"],["ja","🇯🇵 日本語 - JA"],["it","🇮🇹 Italiano - IT"],["fr","🇫🇷 Français - FR"],["pt","🇵🇹 Português - PT"],["de","🇩🇪 Deutsche - DE"],["zh","🇨🇳 中文 - ZH"],["ar","🇸🇦 عربى - AR"],["id","🇮🇩 Indonesian - ID"],["tr","🇹🇷 Türk - TR"],["ko","🇰🇷 Korean - KO"],["fi","🇫🇮 Finnish - FI"],["vi","🇻🇳 Vietnamese - VI"],["nl","🇳🇱 Dutch - NL"],["pl","🇵🇱 Polish - PL"],["no","🇳🇴 Norwegian - NO"],["cs","🇨🇿 Czech - CS"],["sv","🇸🇪 Swedish - SV"],["ro","🇷🇴 Romania - RO"],["da","🇩🇰 Danish - DA"]];
+ var sel=document.getElementById('langSel'); if(!sel) return;
+ langs.forEach(function(l){var o=document.createElement('option');o.value=l[0];o.textContent=l[1];sel.appendChild(o);});
+ var dict={
+  es:{"Plagiarism Checker":"Verificador de plagio","Free Grammar Checker":"Corrector gramatical","Paraphrasing Tool":"Parafrasear","Pricing":"Precios","Log in":"Iniciar sesión","Create account":"Crear cuenta","Featured tools":"Herramientas destacadas"},
+  fr:{"Plagiarism Checker":"Vérificateur de plagiat","Free Grammar Checker":"Correcteur grammatical","Paraphrasing Tool":"Paraphraser","Pricing":"Tarifs","Log in":"Se connecter","Create account":"Créer un compte"},
+  ar:{"Plagiarism Checker":"مدقق الانتحال","Free Grammar Checker":"مدقق القواعد","Paraphrasing Tool":"إعادة الصياغة","Pricing":"الأسعار","Log in":"تسجيل الدخول","Create account":"إنشاء حساب","Featured tools":"أدوات مميزة"},
+  de:{"Plagiarism Checker":"Plagiatsprüfer","Free Grammar Checker":"Grammatikprüfer","Paraphrasing Tool":"Paraphrasieren","Pricing":"Preise","Log in":"Anmelden","Create account":"Konto erstellen"},
+  pt:{"Plagiarism Checker":"Verificador de plágio","Pricing":"Preços","Log in":"Entrar","Create account":"Criar conta"},
+  ru:{"Plagiarism Checker":"Проверка плагиата","Pricing":"Цены","Log in":"Войти","Create account":"Создать аккаунт"},
+  tr:{"Plagiarism Checker":"İntihal Denetleyicisi","Pricing":"Fiyatlandırma","Log in":"Giriş yap","Create account":"Hesap oluştur"},
+  id:{"Plagiarism Checker":"Pemeriksa Plagiarisme","Pricing":"Harga","Log in":"Masuk","Create account":"Buat akun"}
+ };
+ function apply(code){
+  localStorage.setItem('tbl_lang',code); document.documentElement.lang=code;
+  document.documentElement.dir=(code==='ar')?'rtl':'ltr'; sel.value=code;
+  var d=dict[code]||{};
+  document.querySelectorAll('a,button,h1,h2,p,span').forEach(function(el){
+   if(el.children.length) return; var t=el.textContent.trim();
+   if(d[t]) el.textContent=d[t];
+  });
+ }
+ sel.addEventListener('change',function(){apply(sel.value);});
+ apply(localStorage.getItem('tbl_lang')||'en');
+})();
+</script>
 </body>
 </html>
