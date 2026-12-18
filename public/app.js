@@ -2910,7 +2910,7 @@ function toolCollections(t){
   if(/resume|citation|notepad|word|grammar/.test(s)) c.push("Career and Productivity Tools");
   if(/business|invoice|qr|utm|domain/.test(s)) c.push("Business Tools");
   if(/calculator|converter|age|percentage|bmi/.test(s)) c.push("Educational Tools");
-  return [...new Set(c)];}];
+  return [...new Set(c)];
 }
 function executionType(t){
   if(t.cat==="Design"||/paraphras|summar/.test(t.id)) return "ai";
