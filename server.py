@@ -325,7 +325,7 @@ def traffic_checker(data):
     domain=domain.replace("https://","").replace("http://","").removeprefix("www.").split("/")[0]
     if "." not in domain: raise ValueError("Enter a valid website, e.g. example.com")
     from urllib.parse import quote
-    for path in (f"/domain/overview?domain={quote(domain)}",):
+    for path in (f"/domain/overview?domain={quote(domain)}",)*3:
         req=urllib.request.Request(f"https://{host}{path}",
           headers={"X-RapidAPI-Key":key,"X-RapidAPI-Host":host,"Accept":"application/json","User-Agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"})
         try:
@@ -333,13 +333,15 @@ def traffic_checker(data):
                 return json.loads(resp.read().decode())
         except urllib.error.HTTPError as e:
             if e.code==429: raise ValueError("Monthly traffic API limit reached. Cached/sample data still works.")
+            if e.code in (403,503):
+                import time; time.sleep(2); continue
             if e.code!=404:
                 try: detail=e.read().decode()[:200]
                 except Exception: detail=""
                 raise ValueError(f"Traffic API error ({e.code}): {detail}")
         except Exception as e:
             raise ValueError(f"Traffic request failed: {e}")
-    raise ValueError("Traffic API endpoint not found (404).")
+    raise ValueError("Traffic service busy right now — please try again in a minute.")
 
 API = {
     "/api/ai-design": ai_design,
