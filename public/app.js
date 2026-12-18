@@ -2648,17 +2648,25 @@ function renderGrid() {
     (activeCat === "All" || t.cat === activeCat ||
      (activeCat === "★ Favorites" && favorites.includes(t.id))) &&
     (t.name + " " + t.desc + " " + t.cat).toLowerCase().includes(q));
-  $("#grid").innerHTML = list.length ? list.map(t =>
+  const cardHtml = t =>
     `<div class="card" data-cat="${esc(t.cat)}" data-id="${t.id}">
        <button type="button" class="star ${favorites.includes(t.id) ? "on" : ""}"
          data-fav="${t.id}" aria-label="Favorite ${esc(t.name)}">★</button>
        <a class="card-link" href="/tools/${t.id}/" aria-label="Open ${esc(t.name)}">
        <div class="icon" aria-hidden="true">${t.icon}</div><h3>${esc(t.name)}</h3>
-       <p>${esc(t.desc)}</p><span class="tag">${esc(catLabel(t.cat))}</span></a></div>`).join("")
-    : `<p>No tools match${q ? ` “${esc(q)}”` : ""}${activeCat !== "All" ? ` in ${esc(activeCat)}` : ""}. ` +
+       <p>${esc(t.desc)}</p><span class="tag">${esc(catLabel(t.cat))}</span></a></div>`;
+  if (!list.length) $("#grid").innerHTML = `<p>No tools match${q ? ` “${esc(q)}”` : ""}${activeCat !== "All" ? ` in ${esc(activeCat)}` : ""}. ` +
       (activeCat === "★ Favorites" && !q
         ? "Tap ★ on any tool to save it here."
-        : 'Try another search, or <a href="#/" onclick="document.querySelector(\'#search\').value=\'\';return true">clear the search</a>.') + "</p>";
+        : 'Try another search.') + "</p>";
+  else if (filtering) $("#grid").innerHTML = list.map(cardHtml).join("");
+  else {
+    const cats=[...new Set(list.map(t=>t.cat))];
+    $("#grid").innerHTML = cats.map(c=>{
+      const items=list.filter(t=>t.cat===c);
+      return `<h2 style="grid-column:1/-1;margin:28px 0 4px">${esc(catLabel(c))} (${items.length})</h2>`+items.map(cardHtml).join("");
+    }).join("");
+  }
   $("#grid").querySelectorAll("[data-fav]").forEach(btn =>
     btn.addEventListener("click", event => {
       event.preventDefault(); event.stopPropagation();
