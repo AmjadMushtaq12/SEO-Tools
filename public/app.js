@@ -2185,48 +2185,20 @@ const TOOLS = [
    return codeResult(content, [`${words} words, ${v.text.length} characters.`],
      {name: ((v.title || "note").toLowerCase().replace(/[^a-z0-9]+/g, "-") || "note") + ".txt", content});
  }},
-{id: "plagiarism-checker", hidden: true, icon: "🕵️", name: "Plagiarism Checker", cat: "Content",
- desc: "Check text for copied content: exact-phrase web search links for every sentence, plus similarity score against a source text.",
- fields: [TA("text", "Your text to check"),
-   TA("source", "Source text to compare (optional — paste the original if you have it)")],
- sample: {text: "Search engine optimisation helps your website appear higher in Google results. Good SEO combines useful content, the right keywords, fast pages and quality backlinks.",
-   source: "Good SEO combines useful content, the right keywords, fast pages and quality backlinks to rank higher."},
- run: v => {
-   const text = (v.text || "").trim();
-   if (text.split(/\s+/).length < 10)
-     throw new Error("Enter at least 10 words to check.");
-   const sentences = (text.match(/[^.!?\n]+[.!?]+/g) || [text])
-     .map(s => s.trim()).filter(s => s.split(/\s+/).length >= 5);
-   const links = sentences.slice(0, 20).map((s, i) => {
-     const q = encodeURIComponent('"' + s.replace(/"/g, "").slice(0, 120) + '"');
-     return `<li>Sentence ${i + 1}: “${esc(s.slice(0, 80))}${s.length > 80 ? "…" : ""}”<br>` +
-       `<a href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">Check on Google ↗</a> · ` +
-       `<a href="https://www.bing.com/search?q=${q}" target="_blank" rel="noopener">Check on Bing ↗</a></li>`;
-   }).join("");
-   let similarityHtml = "", similarity = null;
-   if ((v.source || "").trim()) {
-     const shingles = t => {
-       const w = t.toLowerCase().match(/[a-z0-9']+/g) || [], set = new Set();
-       for (let i = 0; i + 4 <= w.length; i++) set.add(w.slice(i, i + 4).join(" "));
-       return set;
-     };
-     const A = shingles(text), B = shingles(v.source);
-     const common = [...A].filter(x => B.has(x)).length;
-     similarity = A.size ? Math.round(common / A.size * 100) : 0;
-     const verdict = similarity >= 50 ? "🔴 High similarity — likely copied"
-       : similarity >= 20 ? "🟠 Medium similarity — review and rewrite"
-       : similarity > 0 ? "🟡 Low similarity — mostly original"
-       : "🟢 No matching phrases — original";
-     similarityHtml = stats({similarity_score: similarity + "%", verdict,
-       matching_phrases: common + " of " + A.size});
-   }
-   return {html: similarityHtml +
-       "<h3>Check each sentence on the web</h3>" +
-       "<p>Click a link: if Google/Bing finds your exact sentence on another website, that part is copied. No results = original.</p><ol>" +
-       links + "</ol>" +
-       '<p class="muted">Honest note: no free tool can scan the whole internet or university databases — paid services (like Turnitin) do that. This checker uses exact-phrase search, the same method free checkers use, and never invents a fake percentage.</p>',
-     text: sentences.join("\n"),
-     raw: {sentences: sentences.length, similarity_percent: similarity}};
+{id: "plagiarism-checker", icon: "🕵️", name: "Plagiarism Checker", cat: "Content",
+ desc: "Real plagiarism check powered by Winston AI: similarity score and matching sources. Minimum 100 characters.",
+ fields: [TA("text", "Your text to check (min 100 characters)")],
+ sample: {text: "Search engine optimisation helps your website appear higher in Google results. Good SEO combines useful content, the right keywords, fast pages and quality backlinks for long term growth."},
+ run: async v => {
+   const text=(v.text||"").trim();
+   if (text.length<100) throw new Error("Enter at least 100 characters to check.");
+   const r=await fetch("/api/plagiarism-checker",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok) throw new Error(d.error||"Plagiarism check failed. Try again.");
+   const res=d.result||{}, sources=(d.sources||[]).slice(0,10);
+   const list=sources.length?sources.map(s=>`<li><a href="${esc(s.url||"#")}" target="_blank" rel="noopener">${esc(s.title||s.url||"Source")}</a> — ${esc(String(s.score??""))}%</li>`).join(""):"<li>No matching sources found.</li>";
+   return {html:`<p><b>Plagiarism score: ${esc(String(res.score??0))}%</b></p><p>Words checked: ${esc(String(res.textWordCounts??""))} · Sources: ${esc(String(res.sourceCounts??sources.length))}</p><ul>${list}</ul>`,
+     text:`Plagiarism score: ${res.score??0}%`, raw:d};
  }},
 {id: "image-to-text", icon: "🔤", name: "Image to Text Converter (OCR)", cat: "Images",
  desc: "Extract text from images, screenshots and photos using OCR, in English or Arabic. Images stay in your browser.",
