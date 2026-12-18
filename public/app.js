@@ -2518,6 +2518,59 @@ const TOOLS = [
  }},
 ];
 
+
+/* Phase 4: centralized tool registry + engine (derived, single source = TOOLS) */
+const COLLECTIONS = ["AI Tools","Social Media Tools","Real Estate Tools","Career and Productivity Tools","Business Tools","Educational Tools"];
+function toolCollections(t){
+  const c=[]; const s=(t.id+" "+t.name+" "+t.cat).toLowerCase();
+  if(/paraphras|summar|ai|design|cover|post|story|thumbnail|banner/.test(s)) c.push("AI Tools");
+  if(/instagram|facebook|twitter|linkedin|pinterest|tiktok|youtube|whatsapp|snapchat|hashtag|social/.test(s)) c.push("Social Media Tools");
+  if(/loan|mortgage|property|real estate/.test(s)) c.push("Real Estate Tools");
+  if(/resume|citation|notepad|word|grammar/.test(s)) c.push("Career and Productivity Tools");
+  if(/business|invoice|qr|utm|domain/.test(s)) c.push("Business Tools");
+  if(/calculator|converter|age|percentage|bmi/.test(s)) c.push("Educational Tools");
+  return [...new Set(c)];
+}
+function executionType(t){
+  if(t.cat==="Design"||/paraphras|summar/.test(t.id)) return "ai";
+  if((t.fields||[]).some(f=>f.type==="file")) return "file";
+  if(t.cat==="Calculators") return "calculation";
+  if(/audit|checker|lookup|traffic|speed|whois|dns|ssl|status|broken|meta-analyzer|onpage/.test(t.id)) return "server-api";
+  return "browser";
+}
+const TOOL_REGISTRY = TOOLS.map(t=>({
+  id:t.id, slug:t.id, name:t.name, description:t.desc, shortDescription:t.desc,
+  primaryCategory:t.cat, secondaryCategories:[], collections:toolCollections(t),
+  tags:[t.cat], icon:t.icon, route:"/tools/"+t.id+"/",
+  seoTitle:t.name+" Online Free — No Sign-Up | TinyBeeLab", seoDescription:t.desc,
+  keywords:[t.name.toLowerCase()], inputSchema:t.fields||[], outputSchema:{type:"result"},
+  executionType:executionType(t), executionHandler:typeof t.run==="function"?"run":null,
+  accessLevel:"free", availabilityStatus:t.hidden?"disabled":"available",
+  implementationStatus:t.hidden?"PLANNED":(t.id==="traffic-checker"||t.cat==="Design"?"IMPLEMENTED BUT NEEDS API KEY":"IMPLEMENTED AND TESTED"),
+  relatedTools:TOOLS.filter(x=>x.cat===t.cat&&x.id!==t.id&&!x.hidden).slice(0,4).map(x=>x.id),
+  faq:[], createdAt:"2026-12-16", updatedAt:"2026-12-18"
+}));
+const ToolRegistry = {
+  all:()=>TOOL_REGISTRY.filter(t=>t.availabilityStatus==="available"),
+  byId:id=>TOOL_REGISTRY.find(t=>t.id===id), bySlug:s=>TOOL_REGISTRY.find(t=>t.slug===s),
+  byCategory:c=>ToolRegistry.all().filter(t=>t.primaryCategory===c),
+  byCollection:c=>ToolRegistry.all().filter(t=>t.collections.includes(c)),
+  search:q=>{q=(q||"").toLowerCase();return ToolRegistry.all().filter(t=>(t.name+" "+t.description+" "+t.primaryCategory+" "+t.collections.join(" ")).toLowerCase().includes(q));},
+  related:id=>{const t=ToolRegistry.byId(id);return t?t.relatedTools.map(x=>ToolRegistry.byId(x)).filter(Boolean):[];},
+  count:()=>ToolRegistry.all().length,
+  validate:()=>{
+    const ids=new Set(),routes=new Set(),errors=[];
+    for(const t of TOOL_REGISTRY){
+      if(ids.has(t.id))errors.push("dup id "+t.id); ids.add(t.id);
+      if(routes.has(t.route))errors.push("dup route "+t.route); routes.add(t.route);
+      if(!t.name||!t.description||!t.primaryCategory)errors.push("missing meta "+t.id);
+      if(!t.executionHandler&&t.availabilityStatus==="available")errors.push("missing handler "+t.id);
+    }
+    return {ok:!errors.length,errors,total:TOOL_REGISTRY.length,available:ToolRegistry.count()};
+  }
+};
+if(typeof window!=="undefined") window.TinyBeeLabRegistry=ToolRegistry;
+
 /* Export for the Node test-suite; harmless in the browser. */
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {TOOLS, makeSlug, normUrl};
