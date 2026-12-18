@@ -316,7 +316,7 @@ def ai_image(data):
     raise ValueError("Free AI image limit reached for now. Try again in a minute.")
 
 def traffic_checker(data):
-    """Similarweb traffic via RapidAPI. Key server-side only."""
+    """Similarweb traffic via RapidAPI /domain/overview. Key server-side only."""
     key=(os.environ.get("RAPIDAPI_KEY") or os.environ.get("rapidapi_key") or "").strip()
     host=(os.environ.get("RAPIDAPI_SIMILARWEB_HOST") or "similarweb-website-traffic-domain-insights.p.rapidapi.com").strip()
     if not key:
