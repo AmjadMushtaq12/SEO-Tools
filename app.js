@@ -2519,6 +2519,384 @@ const TOOLS = [
    }
    return trafficDashboard(d, cached);
  }},
+{id: "ai-writing-assistant", icon: "✍️", name: "AI Writing Assistant", cat: "Content",
+ desc: "Real AI (Gemini) ai writing assistant — review and edit before use.",
+ fields: [TA("text", "Topic, audience, type, tone and instructions")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "write", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "ai-email-writer", icon: "📧", name: "AI Email Writer", cat: "Content",
+ desc: "Real AI (Gemini) ai email writer — review and edit before use.",
+ fields: [TA("text", "Purpose, recipient context and key points")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "email", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "ai-text-rewriter", icon: "🔁", name: "AI Text Rewriter", cat: "Content",
+ desc: "Real AI (Gemini) ai text rewriter — review and edit before use.",
+ fields: [TA("text", "Text to rewrite, simplify or expand")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "rewrite", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "grammar-checker", icon: "✅", name: "AI Grammar Checker", cat: "Content",
+ desc: "Real AI (Gemini) ai grammar checker — review and edit before use.",
+ fields: [TA("text", "Text to check")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "grammar", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "ai-tone-changer", icon: "🎭", name: "AI Tone Changer", cat: "Content",
+ desc: "Real AI (Gemini) ai tone changer — review and edit before use.",
+ fields: [TA("text", "Tone + text, e.g. Professional: ...")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "tone", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "business-description-generator", icon: "🏢", name: "Business Description Generator", cat: "Content",
+ desc: "Real AI (Gemini) business description generator — review and edit before use.",
+ fields: [TA("text", "Business name, industry, services, audience, real differentiators")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "business", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "blog-outline-generator", icon: "🧾", name: "Blog Outline Generator", cat: "Content",
+ desc: "Real AI (Gemini) blog outline generator — review and edit before use.",
+ fields: [TA("text", "Topic, audience, main keyword")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "outline", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "meeting-notes-generator", icon: "📝", name: "Meeting Notes Generator", cat: "Content",
+ desc: "Real AI (Gemini) meeting notes generator — review and edit before use.",
+ fields: [TA("text", "Meeting notes or transcript")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "meeting", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "content-ideas-generator", icon: "💡", name: "Content Ideas Generator", cat: "Content",
+ desc: "Real AI (Gemini) content ideas generator — review and edit before use.",
+ fields: [TA("text", "Topic, industry, audience, platform")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "ideas", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "instagram-caption-generator", icon: "📸", name: "Instagram Caption Generator", cat: "Content",
+ desc: "Real AI (Gemini) instagram caption generator — review and edit before use.",
+ fields: [TA("text", "Instagram caption about: topic, tone")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "tiktok-script-generator", icon: "🎵", name: "TikTok Script Generator", cat: "Content",
+ desc: "Real AI (Gemini) tiktok script generator — review and edit before use.",
+ fields: [TA("text", "TikTok video script about: topic, length")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "youtube-title-generator", icon: "▶️", name: "YouTube Title Generator", cat: "Content",
+ desc: "Real AI (Gemini) youtube title generator — review and edit before use.",
+ fields: [TA("text", "YouTube titles for video about: topic")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "youtube-description-generator", icon: "▶️", name: "YouTube Description Generator", cat: "Content",
+ desc: "Real AI (Gemini) youtube description generator — review and edit before use.",
+ fields: [TA("text", "YouTube description for video about: topic")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "linkedin-post-generator", icon: "💼", name: "LinkedIn Post Generator", cat: "Content",
+ desc: "Real AI (Gemini) linkedin post generator — review and edit before use.",
+ fields: [TA("text", "LinkedIn post about: topic, tone")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "facebook-post-generator", icon: "👍", name: "Facebook Post Generator", cat: "Content",
+ desc: "Real AI (Gemini) facebook post generator — review and edit before use.",
+ fields: [TA("text", "Facebook post about: topic, tone")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "social-bio-generator", icon: "👤", name: "Social Media Bio Generator", cat: "Content",
+ desc: "Real AI (Gemini) social media bio generator — review and edit before use.",
+ fields: [TA("text", "Bio for platform, who you are, what you do")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "hook-generator", icon: "🪝", name: "Social Media Hook Generator", cat: "Content",
+ desc: "Real AI (Gemini) social media hook generator — review and edit before use.",
+ fields: [TA("text", "Hooks for content about: topic, platform")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "cta-generator", icon: "📣", name: "CTA Generator", cat: "Content",
+ desc: "Real AI (Gemini) cta generator — review and edit before use.",
+ fields: [TA("text", "Call-to-action lines for: product/offer")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "keyword-suggestions", icon: "🔑", name: "Keyword Suggestion Generator", cat: "Keywords",
+ desc: "Real AI (Gemini) keyword suggestion generator — review and edit before use.",
+ fields: [TA("text", "Seed keyword, industry, country, intent")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "keywords", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+{id: "related-keywords", icon: "🔗", name: "Related Keywords Finder", cat: "Keywords",
+ desc: "Real AI (Gemini) related keywords finder — review and edit before use.",
+ fields: [TA("text", "Seed keyword for related + long-tail ideas")],
+ sample: {text: "A friendly online tools website for creators and small businesses"},
+ run: async v => { const d = await api("/api/ai-text", {mode: "keywords", text: v.text});
+   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+
+{id: "character-counter", icon: "🔢", name: "Character Counter", cat: "Content",
+ desc: "Count characters with/without spaces, words, sentences, paragraphs and lines locally.",
+ fields: [TA("text", "Your text")], sample: {text: "Hello TinyBeeLab! Small tools."},
+ run: v => textResult(`Characters: ${[...v.text].length}\nWithout spaces: ${[...v.text.replace(/\s/g,"")].length}\nWords: ${(v.text.match(/\S+/g)||[]).length}\nSentences: ${(v.text.match(/[.!?]+/g)||[]).length}\nParagraphs: ${v.text.split(/\n\s*\n/).filter(Boolean).length}\nLines: ${v.text.split("\n").length}`)},
+{id: "reading-time-calculator", icon: "⏱️", name: "Reading Time Calculator", cat: "Content",
+ desc: "Estimate reading time from word count and your words-per-minute speed.",
+ fields: [TA("text", "Your text"), T("wpm", "Words per minute", "200")],
+ sample: {text: "word ".repeat(400), wpm: "200"},
+ run: v => { const w=(v.text.match(/\S+/g)||[]).length, wpm=Math.max(50,+v.wpm||200);
+   return textResult(`${w} words at ${wpm} wpm = about ${(w/wpm).toFixed(1)} minutes (estimate).`); }},
+{id: "text-cleanup", icon: "🧹", name: "Text Cleanup Tool", cat: "Content",
+ desc: "Remove extra spaces, blank lines and duplicate lines locally.",
+ fields: [TA("text", "Messy text")], sample: {text: "Hello   world\n\n\nHello   world\nBye"},
+ run: v => { const lines=v.text.split("\n").map(l=>l.trim().replace(/\s+/g," ")).filter(Boolean);
+   return textResult([...new Set(lines)].join("\n")); }},
+{id: "keyword-frequency", icon: "📊", name: "Keyword Frequency Counter", cat: "Keywords",
+ desc: "Word frequency table from your text, processed locally.",
+ fields: [TA("text", "Your text")], sample: {text: "seo tools seo website tools seo"},
+ run: v => { const m={}; (v.text.toLowerCase().match(/[a-z0-9]+/g)||[]).forEach(w=>m[w]=(m[w]||0)+1);
+   return textResult(Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([w,c])=>`${w}: ${c}`).join("\n")); }},
+{id: "keyword-clustering", icon: "🗂️", name: "Keyword Clustering Tool", cat: "Keywords",
+ desc: "Group keywords by shared tokens (documented token-similarity method, not SERP data).",
+ fields: [TA("text", "Keywords, one per line")], sample: {text: "seo tools\nfree seo tools\npdf merger\nmerge pdf online"},
+ run: v => { const ks=v.text.split("\n").map(x=>x.trim()).filter(Boolean), groups={};
+   ks.forEach(k=>{const key=k.toLowerCase().split(/\s+/).sort()[0];(groups[key]=groups[key]||[]).push(k);});
+   return textResult(Object.entries(groups).map(([g,items])=>g+":\n- "+items.join("\n- ")).join("\n\n")); }},
+{id: "keyword-intent-classifier", icon: "🎯", name: "Keyword Intent Classifier", cat: "Keywords",
+ desc: "Heuristic intent estimate: informational, navigational, commercial or transactional.",
+ fields: [TA("text", "Keywords, one per line")], sample: {text: "how to merge pdf\nbuy seo tool\nbest pdf editor\ngithub login"},
+ run: v => textResult(v.text.split("\n").filter(Boolean).map(k=>{const s=k.toLowerCase();
+   const intent=/buy|price|order|discount/.test(s)?"Transactional":/best|review|vs|top/.test(s)?"Commercial":/login|official|website/.test(s)?"Navigational":"Informational";
+   return `${k} — ${intent} (heuristic estimate)`;}).join("\n"))},
+{id: "keyword-list-cleaner", icon: "🧽", name: "Keyword List Cleaner", cat: "Keywords",
+ desc: "Deduplicate, trim, lowercase and sort a keyword list locally.",
+ fields: [TA("text", "Keywords, one per line")], sample: {text: "SEO Tools\nseo tools\n PDF Merger "},
+ run: v => textResult([...new Set(v.text.split("\n").map(x=>x.trim().toLowerCase()).filter(Boolean))].sort().join("\n"))},
+{id: "keyword-comparison", icon: "⚖️", name: "Keyword Comparison Tool", cat: "Keywords",
+ desc: "Compare keyword structure and shared terms. No invented volume/CPC.",
+ fields: [TA("text", "Keywords, one per line")], sample: {text: "free seo tools\nseo tools online"},
+ run: v => { const ks=v.text.split("\n").filter(Boolean);
+   return textResult(ks.map(k=>`${k}: ${k.split(/\s+/).length} words, ${k.length} chars`).join("\n")+"\nVerified volume/CPC unavailable without a data provider."); }},
+{id: "keyword-cannibalization-checker", icon: "🔍", name: "Keyword Cannibalization Checker", cat: "Keywords",
+ desc: "Find potential overlap from page titles/URLs you paste (potential, not proof).",
+ fields: [TA("text", "One page title or URL per line")], sample: {text: "Free SEO Tools Guide\nBest Free SEO Tools"},
+ run: v => { const ls=v.text.split("\n").filter(Boolean), seen={};
+   ls.forEach(l=>l.toLowerCase().match(/[a-z0-9]+/g)?.forEach(w=>{(seen[w]=seen[w]||[]).push(l);}));
+   const shared=Object.entries(seen).filter(([,a])=>new Set(a).size>1);
+   return textResult(shared.length?shared.map(([w,a])=>`"${w}" in ${new Set(a).size} pages — potential overlap`).join("\n"):"No shared terms found."); }},
+{id: "keyword-metrics-checker", icon: "📈", name: "Keyword Volume & CPC Checker", cat: "Keywords",
+ desc: "Verified volume/CPC/difficulty needs an approved data provider — no fake metrics.",
+ fields: [T("text", "Keyword")], sample: {text: "seo tools"},
+ run: v => textResult("Verified keyword metrics are unavailable. Connect an approved data provider (Google Ads Keyword Planning with API access approval, or licensed provider). AI keyword ideas are available in Keyword Suggestion Generator, labelled separately.")},
+{id: "twitter-card-generator", icon: "🐦", name: "Twitter Card Generator", cat: "Meta & Schema",
+ desc: "Generate twitter:card meta tags with preview values.",
+ fields: [T("title","Title","My Page"),T("description","Description","A great page"),T("image","Image URL","https://example.com/og.png"),T("site","@site (optional)","")],
+ sample: {title:"TinyBeeLab",description:"Small tools. Big possibilities.",image:"https://example.com/og.png",site:""},
+ run: v => textResult(`<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:title" content="${esc(v.title)}">\n<meta name="twitter:description" content="${esc(v.description)}">\n<meta name="twitter:image" content="${esc(v.image)}">${v.site?`\n<meta name="twitter:site" content="${esc(v.site)}">`:""}`)},
+{id: "canonical-url-generator", icon: "🔗", name: "Canonical URL Generator", cat: "Meta & Schema",
+ desc: "Generate a canonical link tag. Canonical is a hint, not a force.",
+ fields: [URLF("url","Preferred URL")], sample:{url:"https://example.com/page"},
+ run: v => { const u=new URL(v.url); return textResult(`<link rel="canonical" href="${u.href}">`); }},
+{id: "robots-meta-generator", icon: "🤖", name: "Robots Meta Tag Generator", cat: "Meta & Schema",
+ desc: "Generate robots meta directives without contradictions.",
+ fields: [S("index","Indexing",["index","noindex"]),S("follow","Links",["follow","nofollow"])],
+ sample:{index:"index",follow:"follow"},
+ run: v => textResult(`<meta name="robots" content="${v.index}, ${v.follow}">\nX-Robots-Tag: ${v.index}, ${v.follow}\nNote: robots.txt and meta robots differ; don't block in robots.txt if crawlers must read noindex.`)},
+{id: "json-ld-generator", icon: "🧩", name: "JSON-LD Generator", cat: "Meta & Schema",
+ desc: "Format, validate and wrap JSON-LD in a script tag.",
+ fields: [TA("text","JSON-LD")], sample:{text:'{"@context":"https://schema.org","@type":"WebSite","name":"TinyBeeLab"}'},
+ run: v => { const d=JSON.parse(v.text); if(!d["@context"]||!d["@type"]) throw new Error("Missing @context or @type");
+   return textResult(`<script type="application/ld+json">\n${JSON.stringify(d,null,2)}\n</script>`); }},
+{id: "structured-data-validator", icon: "✅", name: "Structured Data Validator", cat: "Meta & Schema",
+ desc: "Validate JSON-LD syntax, @context and @type. Not a Google rich-result guarantee.",
+ fields: [TA("text","JSON-LD")], sample:{text:'{"@context":"https://schema.org","@type":"Organization","name":"TinyBeeLab"}'},
+ run: v => { let d; try{d=JSON.parse(v.text);}catch(e){return textResult("Invalid JSON: "+e.message);}
+   const issues=[]; if(!d["@context"])issues.push("Missing @context"); if(!d["@type"])issues.push("Missing @type");
+   return textResult(issues.length?issues.join("\n"):`Valid JSON-LD syntax. Type: ${d["@type"]}. Google rich-result eligibility is separate — use Google Rich Results Test.`); }},
+{id: "social-media-preview", icon: "👀", name: "Social Media Preview Generator", cat: "Meta & Schema",
+ desc: "Visual simulation of Facebook/LinkedIn/X share cards.",
+ fields: [T("title","Title","TinyBeeLab"),T("description","Description","Small tools. Big possibilities."),URLF("url","URL")],
+ sample:{title:"TinyBeeLab",description:"Small tools. Big possibilities.",url:"https://example.com"},
+ run: v => jsonResult(v,`<div class="card"><h3>${esc(v.title)}</h3><p>${esc(v.description)}</p><p class="muted">${esc(v.url)} — preview simulation, platforms may render differently.</p></div>`)},
+{id: "hreflang-generator", icon: "🌍", name: "Hreflang Tag Generator", cat: "Meta & Schema",
+ desc: "Generate hreflang alternate link tags from lang=url lines.",
+ fields: [TA("text","lang=url per line")], sample:{text:"en=https://example.com/\nar=https://example.com/ar/"},
+ run: v => textResult(v.text.split("\n").filter(Boolean).map(l=>{const [lang,url]=l.split("=");return `<link rel="alternate" hreflang="${lang.trim()}" href="${url.trim()}">`;}).join("\n"))},
+{id: "html-meta-extractor", icon: "🏷️", name: "HTML Meta Tag Extractor", cat: "Meta & Schema",
+ desc: "Extract title/meta/canonical/OG/Twitter from pasted HTML locally.",
+ fields: [TA("text","Paste HTML")], sample:{text:"<title>Hi</title><meta name=\"description\" content=\"Desc\">"},
+ run: v => { const get=re=>(v.text.match(re)||[])[1]||"";
+   return textResult(`Title: ${get(/<title>([^<]*)<\/title>/i)}\nDescription: ${get(/name="description" content="([^"]*)"/i)}\nCanonical: ${get(/rel="canonical" href="([^"]*)"/i)}\nOG title: ${get(/property="og:title" content="([^"]*)"/i)}`); }},
+{id: "schema-comparison", icon: "⚖️", name: "Schema Comparison Tool", cat: "Meta & Schema",
+ desc: "Compare two JSON-LD objects: added, removed, changed properties.",
+ fields: [TA("a","First JSON-LD"),TA("b","Second JSON-LD")],
+ sample:{a:'{"@type":"Organization","name":"A"}',b:'{"@type":"Organization","name":"B","url":"https://example.com"}'},
+ run: v => { const a=JSON.parse(v.a),b=JSON.parse(v.b),out=[];
+   Object.keys(b).forEach(k=>{if(!(k in a))out.push("Added: "+k);else if(JSON.stringify(a[k])!==JSON.stringify(b[k]))out.push(`Changed: ${k}: ${a[k]} -> ${b[k]}`);});
+   Object.keys(a).forEach(k=>{if(!(k in b))out.push("Removed: "+k);});
+   return textResult(out.join("\n")||"No differences."); }},
+{id: "redirect-trace", icon: "↪️", name: "Redirect Trace Checker", cat: "Technical",
+ desc: "Trace redirect chain with status and final URL (safe fetch).",
+ fields: [URLF("url","URL")], sample:{url:"https://example.com"},
+ run: async v => { const d=await api("/api/status-checker",{url:v.url});
+   return jsonResult(d,`<p>Status <b>${d.status}</b> · Final: ${esc(d.url)} · Redirects: ${d.redirect_count}</p><pre>${esc(JSON.stringify(d.redirects,null,2))}</pre>`); }},
+{id: "indexability-checker", icon: "🔎", name: "Indexability Checker", cat: "Technical",
+ desc: "Check status, robots meta, canonical signals. Not confirmed Google indexing.",
+ fields: [URLF("url","URL")], sample:{url:"https://example.com"},
+ run: async v => { const d=await api("/api/meta-analyzer",{url:v.url});
+   return jsonResult(d,`<p>Status ${d.status} · Robots: ${esc(d.robots||"none")} · Canonical: ${esc(d.canonical||"none")}</p><p class="muted">Public signals only. Confirmed indexing needs Search Console.</p>`); }},
+{id: "hreflang-checker", icon: "🌐", name: "Hreflang Checker", cat: "Technical",
+ desc: "Inspect hreflang tags on a public page.",
+ fields: [URLF("url","URL")], sample:{url:"https://example.com"},
+ run: async v => { const d=await api("/api/meta-analyzer",{url:v.url});
+   return jsonResult(d,`<p>${(d.hreflang||[]).length} hreflang tags found.</p><pre>${esc(JSON.stringify(d.hreflang,null,2))}</pre>`); }},
+{id: "crawlability-checker", icon: "🕷️", name: "Website Crawlability Checker", cat: "Technical",
+ desc: "Limited safe check: status, robots/sitemap signals, links. Not an unlimited crawler.",
+ fields: [URLF("url","URL")], sample:{url:"https://example.com"},
+ run: async v => { const d=await api("/api/meta-analyzer",{url:v.url});
+   return jsonResult(d,`<p>Status ${d.status} · Internal ${d.internal_links} · External ${d.external_links} · Robots meta: ${esc(d.robots||"none")}</p>`); }},
+{id: "sitemap-extractor", icon: "🗺️", name: "Sitemap URL Extractor", cat: "Technical",
+ desc: "Extract URLs from pasted sitemap XML, count duplicates.",
+ fields: [TA("text","Sitemap XML")], sample:{text:"<urlset><url><loc>https://example.com/</loc></url></urlset>"},
+ run: v => { const urls=[...v.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+   return textResult(`${urls.length} URLs, ${urls.length-new Set(urls).size} duplicates\n`+urls.join("\n")); }},
+{id: "page-indexing-diagnostics", icon: "🩺", name: "Page Indexing Diagnostics", cat: "Technical",
+ desc: "Combine status, robots, canonical and content signals.",
+ fields: [URLF("url","URL")], sample:{url:"https://example.com"},
+ run: async v => { const d=await api("/api/meta-analyzer",{url:v.url});
+   return jsonResult(d,`<p>Status ${d.status} · Words ${d.word_count} · Canonical ${esc(d.canonical||"none")} · Robots ${esc(d.robots||"none")}</p><p class="muted">Diagnostics only — not confirmed Google index status.</p>`); }},
+{id: "jpg-to-png", icon: "🖼️", name: "JPG to PNG Converter", cat: "Images",
+ desc: "Convert JPG image data to PNG in your browser.",
+ fields: [{k:"file",label:"JPG image",type:"file",accept:"image/jpeg"}], sample:{},
+ run: v => convertImage(v,"image/png","converted.png")},
+{id: "png-to-jpg", icon: "🖼️", name: "PNG to JPG Converter", cat: "Images",
+ desc: "Convert PNG to JPG on white background (transparency removed).",
+ fields: [{k:"file",label:"PNG image",type:"file",accept:"image/png"}], sample:{},
+ run: v => convertImage(v,"image/jpeg","converted.jpg",true)},
+{id: "webp-converter", icon: "🖼️", name: "WebP Converter", cat: "Images",
+ desc: "Convert image to WebP if your browser encoder supports it.",
+ fields: [{k:"file",label:"Image",type:"file",accept:"image/*"}], sample:{},
+ run: v => convertImage(v,"image/webp","converted.webp")},
+{id: "image-information", icon: "ℹ️", name: "Image Information", cat: "Images",
+ desc: "Show file name, type, size, dimensions and aspect ratio. No invented EXIF.",
+ fields: [{k:"file",label:"Image",type:"file",accept:"image/*"}], sample:{},
+ run: v => editImage(v,(img,canvas,ctx)=>{canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;ctx.drawImage(img,0,0);
+   return `${v.file.name} · ${v.file.type} · ${(v.file.size/1024).toFixed(1)} KB · ${img.naturalWidth}×${img.naturalHeight} · aspect ${(img.naturalWidth/img.naturalHeight).toFixed(2)}`;})},
+{id: "image-size-calculator", icon: "📐", name: "Image Size Calculator", cat: "Images",
+ desc: "Megapixels, aspect ratio and raw pixel memory estimate.",
+ fields: [T("w","Width px","1920"),T("h","Height px","1080")], sample:{w:"1920",h:"1080"},
+ run: v => { const w=+v.w,h=+v.h; if(!(w>0&&h>0)) throw new Error("Enter positive dimensions.");
+   return textResult(`${w}×${h} = ${((w*h)/1e6).toFixed(2)} megapixels\nAspect ${(w/h).toFixed(3)}\nRaw RGBA memory ≈ ${((w*h*4)/1048576).toFixed(1)} MB (not compressed file size)`); }},
+{id: "pdf-page-counter", icon: "📄", name: "PDF Page Counter", cat: "PDF",
+ desc: "Count actual PDF pages in your browser.",
+ fields: [{k:"file",label:"PDF file",type:"file",accept:"application/pdf"}], sample:{},
+ run: async v => { const doc=await loadPdf(v.file);
+   return textResult(`${doc.getPageCount()} pages · ${(v.file.size/1024).toFixed(1)} KB`); }},
+{id: "pdf-watermark", icon: "💧", name: "PDF Watermark Tool", cat: "PDF",
+ desc: "Add a text watermark to every PDF page locally.",
+ fields: [{k:"file",label:"PDF file",type:"file",accept:"application/pdf"},T("text","Watermark text","CONFIDENTIAL")],
+ sample:{text:"CONFIDENTIAL"},
+ run: async v => { const {StandardFonts,rgb,degrees}=await loadPdfLib(); const doc=await loadPdf(v.file);
+   const font=await doc.embedFont(StandardFonts.HelveticaBold);
+   doc.getPages().forEach(p=>{const {width,height}=p.getSize();
+     p.drawText(v.text||"CONFIDENTIAL",{x:width/4,y:height/2,size:42,font,color:rgb(.8,.2,.2),opacity:.3,rotate:degrees(30)});});
+   return pdfResult(await doc.save(),"watermarked.pdf","Watermark added."); }},
+{id: "pdf-page-extractor", icon: "📑", name: "PDF Page Extractor", cat: "PDF",
+ desc: "Extract selected pages (e.g. 1-3,5) to a new PDF.",
+ fields: [{k:"file",label:"PDF file",type:"file",accept:"application/pdf"},T("pages","Pages","1")],
+ sample:{pages:"1"},
+ run: async v => { const {PDFDocument}=await loadPdfLib(); const src=await loadPdf(v.file);
+   const keep=parsePageRange(v.pages,src.getPageCount()); if(!keep.length) throw new Error("Enter valid pages.");
+   const out=await PDFDocument.create(); (await out.copyPages(src,keep)).forEach(p=>out.addPage(p));
+   return pdfResult(await out.save(),"extracted.pdf",`Extracted ${keep.length} page(s).`); }},
+{id: "social-media-post-maker", icon: "📱", name: "Social Media Post Maker", cat: "Design",
+ desc: "Design a 1080×1080 social post. Describe it, AI generates the image, download PNG free.",
+ sample:{headline:"Your Headline Here",subtext:"",style:"Ocean",pattern:"Circles"},
+ fields:[{k:"headline",label:"Main text",type:"text"},{k:"subtext",label:"Small text",type:"text"},{k:"style",label:"Color style",type:"select",options:["Ocean","Sunset","Forest","Royal","Rose","Midnight","Gold","Mono"]},{k:"pattern",label:"Pattern",type:"select",options:["Circles","Diagonal","Grid","None"]}],
+ run: v => runDesign(v,1080,1080,"social-media-post-maker",false)},
+{id: "open-house-flyer-maker", icon: "🏠", name: "Open House Flyer Maker", cat: "Design",
+ desc: "Design an open-house flyer 1080×1350 using only facts you provide. Describe it, AI generates the image, download PNG free.",
+ sample:{headline:"Open House",subtext:"",style:"Gold",pattern:"None"},
+ fields:[{k:"headline",label:"Main text",type:"text"},{k:"subtext",label:"Small text",type:"text"},{k:"style",label:"Color style",type:"select",options:["Ocean","Sunset","Forest","Royal","Rose","Midnight","Gold","Mono"]},{k:"pattern",label:"Pattern",type:"select",options:["Circles","Diagonal","Grid","None"]}],
+ run: v => runDesign(v,1080,1350,"open-house-flyer-maker",false)},
+{id: "real-estate-carousel-maker", icon: "🏡", name: "Real Estate Carousel Maker", cat: "Design",
+ desc: "Design a 1080×1080 property carousel slide from verified facts. Describe it, AI generates the image, download PNG free.",
+ sample:{headline:"Property Highlight",subtext:"",style:"Forest",pattern:"None"},
+ fields:[{k:"headline",label:"Main text",type:"text"},{k:"subtext",label:"Small text",type:"text"},{k:"style",label:"Color style",type:"select",options:["Ocean","Sunset","Forest","Royal","Rose","Midnight","Gold","Mono"]},{k:"pattern",label:"Pattern",type:"select",options:["Circles","Diagonal","Grid","None"]}],
+ run: v => runDesign(v,1080,1080,"real-estate-carousel-maker",false)},
+{id: "property-marketing-maker", icon: "🏘️", name: "Property Marketing Graphic Maker", cat: "Design",
+ desc: "Design a 1200×628 property graphic from verified facts. Describe it, AI generates the image, download PNG free.",
+ sample:{headline:"Just Listed",subtext:"",style:"Royal",pattern:"None"},
+ fields:[{k:"headline",label:"Main text",type:"text"},{k:"subtext",label:"Small text",type:"text"},{k:"style",label:"Color style",type:"select",options:["Ocean","Sunset","Forest","Royal","Rose","Midnight","Gold","Mono"]},{k:"pattern",label:"Pattern",type:"select",options:["Circles","Diagonal","Grid","None"]}],
+ run: v => runDesign(v,1200,628,"property-marketing-maker",false)},
+{id: "mortgage-calculator", icon: "🏠", name: "Mortgage Calculator", cat: "Calculators",
+ desc: "Monthly payment, total interest and total paid. Excludes tax/insurance/fees.",
+ fields:[T("price","Property price","300000"),T("down","Down payment","60000"),T("rate","Annual rate %","6"),T("years","Years","30")],
+ sample:{price:"300000",down:"60000",rate:"6",years:"30"},
+ run:v=>{const P=+v.price-+v.down,r=+v.rate/1200,n=+v.years*12;if(!(P>0&&r>=0&&n>0))throw new Error("Check inputs.");
+  const m=r===0?P/n:P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);
+  return textResult(`Loan: ${P.toFixed(2)}\nMonthly payment: ${m.toFixed(2)}\nTotal interest: ${(m*n-P).toFixed(2)}\nTotal paid: ${(m*n).toFixed(2)}\nFormula: M=P·r(1+r)^n/((1+r)^n−1). Excludes tax, insurance, fees.`);}},
+{id: "down-payment-calculator", icon: "💵", name: "Down Payment Calculator", cat: "Calculators",
+ desc: "Down payment amount and remaining mortgage.",
+ fields:[T("price","Price","300000"),T("pct","Down payment %","20"),T("costs","Other upfront costs","0")],
+ sample:{price:"300000",pct:"20",costs:"0"},
+ run:v=>{const d=+v.price*+v.pct/100;return textResult(`Down payment: ${d.toFixed(2)}\nMortgage: ${(+v.price-d).toFixed(2)}\nTotal upfront: ${(d+(+v.costs||0)).toFixed(2)}`);}},
+{id: "mortgage-affordability", icon: "🧮", name: "Mortgage Affordability Calculator", cat: "Calculators",
+ desc: "Estimate affordable price from income and debts. Not lender approval.",
+ fields:[T("income","Gross monthly income","6000"),T("debts","Monthly debts","500"),T("down","Down payment","60000"),T("rate","Rate %","6"),T("years","Years","30")],
+ sample:{income:"6000",debts:"500",down:"60000",rate:"6",years:"30"},
+ run:v=>{const budget=Math.max(0,+v.income*0.36-+v.debts),r=+v.rate/1200,n=+v.years*12;
+  const loan=r===0?budget*n:budget*(Math.pow(1+r,n)-1)/(r*Math.pow(1+r,n));
+  return textResult(`Housing budget (36% DTI guide): ${budget.toFixed(2)}/mo\nEstimated loan: ${loan.toFixed(2)}\nEstimated price: ${(loan+(+v.down||0)).toFixed(2)}\nEstimate only, not lender approval.`);}},
+{id: "savings-calculator", icon: "🐷", name: "Savings Calculator", cat: "Calculators",
+ desc: "Project savings with monthly contributions. Projection, not guarantee.",
+ fields:[T("start","Starting savings","1000"),T("monthly","Monthly contribution","200"),T("rate","Annual rate %","4"),T("years","Years","10")],
+ sample:{start:"1000",monthly:"200",rate:"4",years:"10"},
+ run:v=>{let bal=+v.start;const r=+v.rate/1200;for(let i=0;i<+v.years*12;i++)bal=bal*(1+r)+ +v.monthly;
+  const contrib=+v.start+ +v.monthly*+v.years*12;
+  return textResult(`Final balance: ${bal.toFixed(2)}\nContributions: ${contrib.toFixed(2)}\nInterest: ${(bal-contrib).toFixed(2)}`);}},
+{id: "simple-interest-calculator", icon: "％", name: "Simple Interest Calculator", cat: "Calculators",
+ desc: "Simple Interest = Principal × Rate × Time.",
+ fields:[T("p","Principal","10000"),T("rate","Annual rate %","5"),T("years","Years","3")],
+ sample:{p:"10000",rate:"5",years:"3"},
+ run:v=>{const i=+v.p*+v.rate/100*+v.years;return textResult(`Interest: ${i.toFixed(2)}\nFinal amount: ${(+v.p+i).toFixed(2)}`);}},
+{id: "investment-return-calculator", icon: "📈", name: "Investment Return Calculator", cat: "Calculators",
+ desc: "Profit/loss and percentage return from your own numbers.",
+ fields:[T("initial","Initial investment","10000"),T("final","Current/sale value","13000"),T("added","Additional contributions","0"),T("years","Years","3")],
+ sample:{initial:"10000",final:"13000",added:"0",years:"3"},
+ run:v=>{const total=+v.initial+(+v.added||0),profit=+v.final-total;
+  return textResult(`Profit/loss: ${profit.toFixed(2)}\nReturn: ${(profit/total*100).toFixed(2)}%\nAnnualized approx: ${((Math.pow(+v.final/total,1/+v.years)-1)*100).toFixed(2)}%`);}},
+{id: "gross-to-net-salary", icon: "💼", name: "Gross-to-Net Salary Estimator", cat: "Calculators",
+ desc: "Estimate take-home pay with your deduction rate. Official country datasets need verification — no invented tax rates.",
+ fields:[S("country","Country",["USA","UK","Canada","Australia"]),T("gross","Annual gross salary","60000"),T("deduct","Total deductions % (tax+payroll, from your payslip/official calc)","22")],
+ sample:{country:"USA",gross:"60000",deduct:"22"},
+ run:v=>{const net=+v.gross*(1-+v.deduct/100);
+  return textResult(`Country: ${v.country}\nGross: ${(+v.gross).toFixed(2)}\nEstimated deductions: ${(+v.gross-net).toFixed(2)}\nEstimated net/year: ${net.toFixed(2)}\nNet/month: ${(net/12).toFixed(2)}\nNet/week: ${(net/52).toFixed(2)}\nEstimate using your deduction % — not tax advice. Official 2026 datasets pending verification.`);}},
+{id: "hourly-to-annual-salary", icon: "⏰", name: "Hourly to Annual Salary Converter", cat: "Calculators",
+ desc: "Convert hourly wage to weekly, monthly and annual gross.",
+ fields:[T("hourly","Hourly wage","25"),T("hours","Hours/week","40"),T("weeks","Weeks/year","52")],
+ sample:{hourly:"25",hours:"40",weeks:"52"},
+ run:v=>{const annual=+v.hourly*+v.hours*+v.weeks;
+  return textResult(`Weekly: ${(+v.hourly*+v.hours).toFixed(2)}\nMonthly avg: ${(annual/12).toFixed(2)}\nAnnual gross: ${annual.toFixed(2)}`);}},
+{id: "salary-increase-calculator", icon: "📊", name: "Salary Increase Calculator", cat: "Calculators",
+ desc: "Increase amount and percentage between salaries.",
+ fields:[T("old","Current salary","50000"),T("new","New salary","55000")],sample:{old:"50000",new:"55000"},
+ run:v=>textResult(`Increase: ${(+v.new-+v.old).toFixed(2)}\nPercentage: ${((+v.new-+v.old)/+v.old*100).toFixed(2)}%\nMonthly difference: ${((+v.new-+v.old)/12).toFixed(2)}`)},
+{id: "overtime-calculator", icon: "🕐", name: "Overtime Calculator", cat: "Calculators",
+ desc: "Regular + overtime earnings with configurable multiplier.",
+ fields:[T("rate","Hourly pay","20"),T("regular","Regular hours","40"),T("ot","Overtime hours","5"),T("mult","Overtime multiplier","1.5")],
+ sample:{rate:"20",regular:"40",ot:"5",mult:"1.5"},
+ run:v=>{const reg=+v.rate*+v.regular,ot=+v.rate*+v.mult*+v.ot;
+  return textResult(`Regular: ${reg.toFixed(2)}\nOvertime: ${ot.toFixed(2)}\nTotal gross: ${(reg+ot).toFixed(2)}\nLaws/contracts vary by jurisdiction.`);}},
+{id: "time-calculator", icon: "⌛", name: "Time Calculator", cat: "Calculators",
+ desc: "Add hours/minutes and convert time units.",
+ fields:[T("hours","Hours","2"),T("minutes","Minutes","90")],sample:{hours:"2",minutes:"90"},
+ run:v=>{const total=+v.hours*60+ +v.minutes;
+  return textResult(`Total minutes: ${total}\n= ${Math.floor(total/60)}h ${total%60}m\n= ${(total/60).toFixed(2)} hours`);}},
 ];
 
 
@@ -2532,7 +2910,7 @@ function toolCollections(t){
   if(/resume|citation|notepad|word|grammar/.test(s)) c.push("Career and Productivity Tools");
   if(/business|invoice|qr|utm|domain/.test(s)) c.push("Business Tools");
   if(/calculator|converter|age|percentage|bmi/.test(s)) c.push("Educational Tools");
-  return [...new Set(c)];
+  return [...new Set(c)];}];
 }
 function executionType(t){
   if(t.cat==="Design"||/paraphras|summar/.test(t.id)) return "ai";
