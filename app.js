@@ -2596,7 +2596,7 @@ function renderGrid() {
     `<div class="card" data-cat="${esc(t.cat)}" data-id="${t.id}">
        <button type="button" class="star ${favorites.includes(t.id) ? "on" : ""}"
          data-fav="${t.id}" aria-label="Favorite ${esc(t.name)}">★</button>
-       <a class="card-link" href="#/tool/${t.id}" aria-label="Open ${esc(t.name)}">
+       <a class="card-link" href="/tools/${t.id}/" aria-label="Open ${esc(t.name)}">
        <div class="icon" aria-hidden="true">${t.icon}</div><h3>${esc(t.name)}</h3>
        <p>${esc(t.desc)}</p><span class="tag">${esc(catLabel(t.cat))}</span></a></div>`).join("")
     : `<p>No tools match${q ? ` “${esc(q)}”` : ""}${activeCat !== "All" ? ` in ${esc(activeCat)}` : ""}. ` +
@@ -2624,7 +2624,7 @@ function renderRecent() {
   const items = recent.map(id => TOOLS.find(t => t.id === id && !t.hidden)).filter(Boolean);
   $("#recentWrap").hidden = !items.length;
   $("#recent").innerHTML = items.map(t =>
-    `<a href="#/tool/${t.id}">${t.icon} ${esc(t.name)}</a>`).join("");
+    `<a href="/tools/${t.id}/">${t.icon} ${esc(t.name)}</a>`).join("");
 }
 
 
@@ -2811,7 +2811,7 @@ function renderToolInfo(t) {
      <h3>Does it work on my phone?</h3>
      <p>Yes, it works on phones, tablets, laptops and large screens.</p>` +
     (related.length ? `<h2>Related ${esc(t.cat)} tools</h2><ul>` +
-      related.map(x => `<li><a href="#/tool/${x.id}">${x.icon} ${esc(x.name)}</a> — ${esc(x.desc)}</li>`).join("") +
+      related.map(x => `<li><a href="/tools/${x.id}/">${x.icon} ${esc(x.name)}</a> — ${esc(x.desc)}</li>`).join("") +
       `</ul>` : "");
 }
 
@@ -3185,7 +3185,7 @@ function setupSearchSuggest() {
       box.innerHTML = items.map((t, i) =>
         `<button type="button" role="option" class="suggest-item" data-i="${i}">${t.icon} <span>${esc(t.name)}</span><small>${esc(t.cat)}</small></button>`).join("");
       box.querySelectorAll(".suggest-item").forEach(btn =>
-        btn.addEventListener("click", () => { close(); location.hash = "#/tool/" + items[+btn.dataset.i].id; }));
+        btn.addEventListener("click", () => { close(); location.href = "/tools/" + items[+btn.dataset.i].id + "/"; }));
     }
     box.hidden = false; input.setAttribute("aria-expanded", "true"); active = -1;
   }
@@ -3200,7 +3200,7 @@ function setupSearchSuggest() {
       box.querySelectorAll(".suggest-item").forEach((el, i) => el.classList.toggle("active", i === active));
     }
     if (e.key === "Enter" && active >= 0 && items[active]) {
-      e.preventDefault(); close(); location.hash = "#/tool/" + items[active].id;
+      e.preventDefault(); close(); location.href = "/tools/" + items[active].id + "/";
     }
   });
   document.addEventListener("click", e => { if (!e.target.closest(".search-wrap")) close(); });
@@ -3208,6 +3208,10 @@ function setupSearchSuggest() {
 }
 
 function route() {
+  const legacy = location.hash.match(/^#\/tool\/([\w-]+)/);
+  const qTool = new URLSearchParams(location.search).get("tool");
+  if (legacy && !qTool) { history.replaceState(null, "", "/tools/" + legacy[1] + "/"); location.replace("/tools/" + legacy[1] + "/"); return; }
+  if (qTool) { showLoadBar(); openTool(qTool); if (current) { activeCat = current.cat; syncCatPills(); } return; }
   showLoadBar();
   setTimeout(hideLoadBar, 450);
   const match = location.hash.match(/^#\/tool\/([\w-]+)/);
