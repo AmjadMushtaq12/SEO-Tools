@@ -1,5 +1,5 @@
 {
- "count": 198,
+ "count": 209,
  "tools": [
   {
    "name": "Website SEO Audit",
@@ -1780,6 +1780,105 @@
    "category": "Design",
    "url": "/tools/property-marketing-maker/",
    "description": "Design a 1200\u00d7628 property graphic from verified facts. Describe it, AI generates the image, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Mortgage Calculator",
+   "category": "Calculators",
+   "url": "/tools/mortgage-calculator/",
+   "description": "Monthly payment, total interest and total paid. Excludes tax/insurance/fees.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Down Payment Calculator",
+   "category": "Calculators",
+   "url": "/tools/down-payment-calculator/",
+   "description": "Down payment amount and remaining mortgage.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Mortgage Affordability Calculator",
+   "category": "Calculators",
+   "url": "/tools/mortgage-affordability/",
+   "description": "Estimate affordable price from income and debts. Not lender approval.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Savings Calculator",
+   "category": "Calculators",
+   "url": "/tools/savings-calculator/",
+   "description": "Project savings with monthly contributions. Projection, not guarantee.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Simple Interest Calculator",
+   "category": "Calculators",
+   "url": "/tools/simple-interest-calculator/",
+   "description": "Simple Interest = Principal \u00d7 Rate \u00d7 Time.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Investment Return Calculator",
+   "category": "Calculators",
+   "url": "/tools/investment-return-calculator/",
+   "description": "Profit/loss and percentage return from your own numbers.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Gross-to-Net Salary Estimator",
+   "category": "Calculators",
+   "url": "/tools/gross-to-net-salary/",
+   "description": "Estimate take-home pay with your deduction rate. Official country datasets need verification \u2014 no invented tax rates.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Hourly to Annual Salary Converter",
+   "category": "Calculators",
+   "url": "/tools/hourly-to-annual-salary/",
+   "description": "Convert hourly wage to weekly, monthly and annual gross.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Salary Increase Calculator",
+   "category": "Calculators",
+   "url": "/tools/salary-increase-calculator/",
+   "description": "Increase amount and percentage between salaries.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Overtime Calculator",
+   "category": "Calculators",
+   "url": "/tools/overtime-calculator/",
+   "description": "Regular + overtime earnings with configurable multiplier.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Time Calculator",
+   "category": "Calculators",
+   "url": "/tools/time-calculator/",
+   "description": "Add hours/minutes and convert time units.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "phase"
