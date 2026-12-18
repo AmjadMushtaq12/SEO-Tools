@@ -2650,6 +2650,14 @@ function showHome() {
   setMeta("141 Free Online Tools — SEO, PDF, Image & Design | TinyBeeLab",
     "141 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid();
+  let cg = $("#catGrid");
+  if (!cg) { cg = document.createElement("section"); cg.id = "catGrid";
+    cg.innerHTML = "<h2>Tool categories</h2><div class=\"cat-grid\">" + CATEGORY_REGISTRY.map(c => {
+      const n = VISIBLE_TOOLS.filter(t => t.cat === c.id).length;
+      const slug = c.label.toLowerCase().replace(/[^a-z]+/g, "-").replace(/-tools$/, "-tools");
+      const map = {"Analysis":"analysis-tools","Content":"content-tools","Keywords":"keyword-tools","Meta & Schema":"meta-schema","Technical":"technical-seo","Images":"image-tools","Calculators":"calculators","PDF":"pdf-tools","Design":"design-makers"};
+      return `<a class="cat-card" href="/categories/${map[c.id]}/"><h3>${esc(c.label)}</h3><p>${n} tools</p></a>`; }).join("") + "</div>";
+    $("#grid").after(cg); }
   const tc = $("#toolCount"); if (tc) tc.textContent = VISIBLE_TOOLS.length;
   window.scrollTo(0, 0);
 }
