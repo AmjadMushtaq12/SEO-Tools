@@ -2700,8 +2700,8 @@ function showHome() {
   current = null;
   $("#toolView").hidden = true;
   $("#home").hidden = false;
-  setMeta("171 Free Online Tools — SEO, PDF, Image & Design | TinyBeeLab",
-    "171 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
+  setMeta("186 Free Online Tools — SEO, PDF, Image & Design | TinyBeeLab",
+    "186 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid();
   let cg = $("#catGrid");
   if (!cg) { cg = document.createElement("section"); cg.id = "catGrid";

@@ -1,5 +1,5 @@
 {
- "count": 171,
+ "count": 186,
  "tools": [
   {
    "name": "Website SEO Audit",
@@ -1540,6 +1540,141 @@
    "status": "functional",
    "processing": "browser",
    "testStatus": "phase6"
+  },
+  {
+   "name": "Twitter Card Generator",
+   "category": "Meta & Schema",
+   "url": "/tools/twitter-card-generator/",
+   "description": "Generate twitter:card meta tags with preview values.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Canonical URL Generator",
+   "category": "Meta & Schema",
+   "url": "/tools/canonical-url-generator/",
+   "description": "Generate a canonical link tag. Canonical is a hint, not a force.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Robots Meta Tag Generator",
+   "category": "Meta & Schema",
+   "url": "/tools/robots-meta-generator/",
+   "description": "Generate robots meta directives without contradictions.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "JSON-LD Generator",
+   "category": "Meta & Schema",
+   "url": "/tools/json-ld-generator/",
+   "description": "Format, validate and wrap JSON-LD in a script tag.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Structured Data Validator",
+   "category": "Meta & Schema",
+   "url": "/tools/structured-data-validator/",
+   "description": "Validate JSON-LD syntax, @context and @type. Not a Google rich-result guarantee.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Social Media Preview Generator",
+   "category": "Meta & Schema",
+   "url": "/tools/social-media-preview/",
+   "description": "Visual simulation of Facebook/LinkedIn/X share cards.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Hreflang Tag Generator",
+   "category": "Meta & Schema",
+   "url": "/tools/hreflang-generator/",
+   "description": "Generate hreflang alternate link tags from lang=url lines.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "HTML Meta Tag Extractor",
+   "category": "Meta & Schema",
+   "url": "/tools/html-meta-extractor/",
+   "description": "Extract title/meta/canonical/OG/Twitter from pasted HTML locally.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Schema Comparison Tool",
+   "category": "Meta & Schema",
+   "url": "/tools/schema-comparison/",
+   "description": "Compare two JSON-LD objects: added, removed, changed properties.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Redirect Trace Checker",
+   "category": "Technical",
+   "url": "/tools/redirect-trace/",
+   "description": "Trace redirect chain with status and final URL (safe fetch).",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Indexability Checker",
+   "category": "Technical",
+   "url": "/tools/indexability-checker/",
+   "description": "Check status, robots meta, canonical signals. Not confirmed Google indexing.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Hreflang Checker",
+   "category": "Technical",
+   "url": "/tools/hreflang-checker/",
+   "description": "Inspect hreflang tags on a public page.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Website Crawlability Checker",
+   "category": "Technical",
+   "url": "/tools/crawlability-checker/",
+   "description": "Limited safe check: status, robots/sitemap signals, links. Not an unlimited crawler.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Sitemap URL Extractor",
+   "category": "Technical",
+   "url": "/tools/sitemap-extractor/",
+   "description": "Extract URLs from pasted sitemap XML, count duplicates.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Page Indexing Diagnostics",
+   "category": "Technical",
+   "url": "/tools/page-indexing-diagnostics/",
+   "description": "Combine status, robots, canonical and content signals.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
   }
  ]
 }
