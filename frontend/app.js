@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v5.1.1 — 141 tools.
+/* SEO Tools frontend v5.1.1 — 171 tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -2700,8 +2700,8 @@ function showHome() {
   current = null;
   $("#toolView").hidden = true;
   $("#home").hidden = false;
-  setMeta("141 Free Online Tools — SEO, PDF, Image & Design | TinyBeeLab",
-    "141 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
+  setMeta("171 Free Online Tools — SEO, PDF, Image & Design | TinyBeeLab",
+    "171 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid();
   let cg = $("#catGrid");
   if (!cg) { cg = document.createElement("section"); cg.id = "catGrid";
