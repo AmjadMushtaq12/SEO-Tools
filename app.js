@@ -244,8 +244,9 @@ async function runDesign(v, w, h, id, isProfile) {
   const blob = await new Promise(r => canvas.toBlob ? canvas.toBlob(r, "image/png") : r(null));
   const url = canvas.toDataURL ? canvas.toDataURL("image/png") : "";
   return {
-    html: `<p><b>${w} × ${h}px</b> — exact size, ready to upload. Change text or style and it updates instantly.</p>
-      <img src="${url}" alt="${esc(headline)} design preview" style="max-width:100%;height:auto;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25)">`,
+    html: `<img src="${url}" alt="${esc(headline)} design preview" style="max-width:100%;height:auto;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25)">
+      <div class="actions" style="margin-top:14px"><a class="primary" href="${url}" download="${id}-${w}x${h}.png">⬇ Download PNG (${w}×${h})</a>
+      <button type="button" class="ghost" id="editDesignBtn">✏️ Edit design</button></div>`,
     text: `${headline} (${w}x${h})`, raw: {width: w, height: h, headline, subtext: sub, style: v.style},
     download: blob ? {name: id + "-" + w + "x" + h + ".png", blob} : null};
 }
@@ -2719,13 +2720,24 @@ const CAT_USES = {
 };
 function renderToolInfo(t) {
   const related = VISIBLE_TOOLS.filter(x => x.cat === t.cat && x.id !== t.id).slice(0, 4);
+  const hasFile = (t.fields || []).some(f => f.type === "file");
+  const step1 = hasFile
+    ? "Choose your file(s) above — they stay in your browser and are never uploaded."
+    : t.cat === "Design"
+      ? "Type your headline and subtext above, pick a color style and pattern — or tap \u2728 Generate for an AI design."
+      : `Enter your text, keyword or website URL above${t.sample ? " — or tap \u201cLoad example\u201d" : ""}.`;
+  const step3 = hasFile
+    ? "Tap Download to save your finished file."
+    : t.cat === "Design"
+      ? "Tap Download PNG to save your design at the exact platform size."
+      : "Copy the result, download it, or export it as JSON to keep or share.";
   $("#toolInfo").innerHTML =
     `<h2>What is the ${esc(t.name)} used for?</h2>
      <p>${esc(t.desc)} ${esc(CAT_USES[t.cat] || "")}</p>
      <h2>How to use the ${esc(t.name)}</h2>
-     <ol><li>Enter your text, keyword or website URL above${t.sample ? " — or tap “Load example”" : ""}.</li>
+     <ol><li>${step1}</li>
      ${LIVE_TOOLS.has(t.id) || t.id === "word-counter" ? "<li>Results appear instantly as you type — no button to press.</li>" : "<li>Tap “Run tool” and read your result.</li>"}
-     <li>Copy the result, download it, or export it as JSON to keep or share.</li></ol>
+     <li>${step3}</li></ol>
      <h2>Frequently asked questions</h2>
      <h3>Is the ${esc(t.name)} free?</h3>
      <p>Yes, it is completely free online with no sign-up.</p>
@@ -2757,7 +2769,7 @@ function wordStats(text) {
     (words.length ? 1 : 0);
   const paragraphs = text.trim() ? text.trim().split(/\n\s*\n/).filter(Boolean).length : 0;
   const syll = lower.reduce((n, w) => n + syllables(w), 0);
-  const grade = words.length && sentences
+  const grade = words.length >= 30 && sentences
     ? Math.max(0, 0.39 * (words.length / sentences) + 11.8 * (syll / words.length) - 15.59) : null;
   const freq = n => {
     const map = new Map();
@@ -2898,10 +2910,10 @@ function setupAiDesign() {
   if ($("#aiDesignPanel")) return;
   const panel = document.createElement("div");
   panel.id = "aiDesignPanel"; panel.className = "ai-panel";
-  panel.innerHTML = `<label for="aiTopic">✨ Describe your design — AI writes the text & picks colors</label>
+  panel.innerHTML = `<label for="aiTopic">✨ Describe your design</label>
     <div class="ai-row">
       <input id="aiTopic" type="text" maxlength="200"
-        placeholder="e.g. Ramadan sale for my shoe shop, 50% off">
+        placeholder="e.g. Ramadan sale for my shoe shop, 50% off" maxlength="500">
       <button id="aiGenerateBtn" type="button">✨ Generate</button>
     </div>
     <p id="aiStatus" class="ai-status" aria-live="polite"></p>`;
@@ -2917,15 +2929,25 @@ function setupAiDesign() {
     try {
       const res = await fetch("/api/ai-design", {
         method: "POST", headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({topic, tool: current.name})});
+        body: JSON.stringify({topic, tool: current.name, reference: window._lastDesign || ""})});
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "AI failed");
       if ($("#f_headline")) $("#f_headline").value = data.headline;
       if ($("#f_subtext")) $("#f_subtext").value = data.subtext;
       if ($("#f_style")) $("#f_style").value = data.style;
       if ($("#f_pattern")) $("#f_pattern").value = data.pattern;
-      status.textContent = "✅ Design created! Edit the text or press Generate again for a new idea.";
+      window._lastDesign = `headline: ${data.headline}; subtext: ${data.subtext}; style: ${data.style}; pattern: ${data.pattern}`;
+      status.textContent = "✅ Design ready below — Download it, or press Edit design to change it.";
       await runCurrent();
+      const eb = $("#editDesignBtn");
+      if (eb) eb.addEventListener("click", () => {
+        $("#aiTopic").value = "";
+        $("#aiTopic").placeholder = "Describe the change… e.g. make headline shorter, use blue colors";
+        $("#aiTopic").focus();
+        panel.scrollIntoView({behavior: "smooth"});
+        status.textContent = "✏️ Type what to change, then press Generate — AI edits your current design.";
+      });
+      $("#result").scrollIntoView({behavior: "smooth"});
     } catch (e) {
       status.textContent = "⚠️ " + e.message;
     } finally {
@@ -2958,9 +2980,13 @@ function openTool(id) {
   if (current.id === "word-counter") setupWordCounter(true);
   if (current.id === "image-resizer") setupImageResizer();
   if (current.id !== "word-counter") $("#liveStats").innerHTML = "";
-  if (current.cat === "Design") setupAiDesign();
+  const isDesign = current.cat === "Design";
+  $("#fields").hidden = isDesign;
+  const act = document.querySelector(".actions"); if (act) act.hidden = isDesign;
+  if (isDesign) { window._lastDesign = ""; setupAiDesign();
+    $("#result").innerHTML = '<p class="muted">Describe your design above and press ✨ Generate — your image will appear here.</p>'; }
   else { const ap = $("#aiDesignPanel"); if (ap) ap.remove(); }
-  if (LIVE_TOOLS.has(current.id)) scheduleLiveRun();
+  if (!isDesign && LIVE_TOOLS.has(current.id)) scheduleLiveRun();
   window.scrollTo(0, 0);
 }
 

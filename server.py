@@ -76,14 +76,16 @@ def ai_design(data):
     """Gemini AI design text. Key stays server-side in env var."""
     key = (os.environ.get("GEMINI_API_KEY") or os.environ.get("gemini_api_key") or "").strip()
     if not key:
-        raise ValueError("AI is not configured yet. You can still design manually below.")
-    topic = str(data.get("topic", "")).strip()[:200]
+        raise ValueError("AI is not configured yet.")
+    topic = str(data.get("topic", "")).strip()[:500]
+    reference = str(data.get("reference", "")).strip()[:300]
     tool = str(data.get("tool", "social media design")).strip()[:80]
     if len(topic) < 3:
         raise ValueError("Please describe your design topic first.")
     prompt = (
         f"You are a social media designer. Create text for a {tool} about: {topic}. "
-        "Reply ONLY with JSON, no markdown: "
+        + (f"Previous design reference: {reference}. Apply the user change to it, keep what they did not ask to change. " if reference else "")
+        + "Reply ONLY with JSON, no markdown: "
         '{"headline": "short catchy headline max 6 words", '
         '"subtext": "short supporting line max 10 words", '
         '"style": one of ["Ocean","Sunset","Forest","Royal","Rose","Midnight","Gold","Mono"], '
@@ -108,7 +110,7 @@ def ai_design(data):
         except urllib.error.HTTPError as e:
             last_exc = e
             if e.code == 429:
-                raise ValueError("AI free limit reached for now. Try again later, or design manually below.")
+                raise ValueError("AI free limit reached for now. Try again later.")
             if e.code not in (404, 400, 503, 500):
                 detail = ""
                 try:
@@ -127,7 +129,7 @@ def ai_design(data):
         design = json.loads(result["candidates"][0]["content"]["parts"][0]["text"])
     except urllib.error.HTTPError as e:
         if e.code == 429:
-            raise ValueError("AI free limit reached for now. Try again later, or design manually below.")
+            raise ValueError("AI free limit reached for now. Try again later.")
         raise ValueError(f"AI could not generate right now (Gemini {e.code}). Please try again.")
     except Exception:
         raise ValueError("AI could not generate right now. Please try again.")
