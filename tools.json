@@ -1,5 +1,5 @@
 {
- "count": 140,
+ "count": 141,
  "tools": [
   {
    "name": "Website SEO Audit",
@@ -1040,7 +1040,7 @@
    "name": "Etsy Banner Maker",
    "category": "Design",
    "url": "/tools/etsy-banner-maker/",
-   "description": "Design a Etsy Banner cover/banner at the exact 3360\u00d7840 size. Add your text, pick a style, download PNG free.",
+   "description": "Design an Etsy Banner cover/banner at the exact 3360\u00d7840 size. Add your text, pick a style, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1260,6 +1260,16 @@
    "status": "functional",
    "processing": "server",
    "testStatus": "automated-sample-or-browser"
+  },
+  {
+   "id": "traffic-checker",
+   "name": "Website Traffic Checker",
+   "category": "Analysis",
+   "url": "https://seo-tools-delta-six.vercel.app/tools/traffic-checker/",
+   "description": "Estimated visits, sources, countries and keywords (Similarweb).",
+   "status": "functional",
+   "processing": "server",
+   "test_status": "verified"
   }
  ]
 }

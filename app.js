@@ -272,10 +272,10 @@ function trafficDashboard(d,cached){
   let html=`<h3>${esc(d.SiteName||"")}</h3><p>${esc(d.Description||d.Desc||"")}</p>
   <p><b>Global Rank:</b> #${esc((d.GlobalRank||{}).Rank??"—")} &nbsp; <b>Country Rank:</b> ${esc((d.CountryRank||{}).CountryCode||"")} #${esc((d.CountryRank||{}).Rank??"—")}${cached?' &nbsp; <span class="muted">(cached, &lt;7 days)</span>':""}</p>
   <div class="stats">
-   <div class="stat"><span>Estimated Monthly Visits</span><strong>${fmtNum(e.Visits)}</strong></div>
-   <div class="stat"><span>Bounce Rate</span><strong>${((+e.BounceRate||0)*100).toFixed(1)}%</strong></div>
-   <div class="stat"><span>Pages per Visit</span><strong>${(+e.PagePerVisit||0).toFixed(2)}</strong></div>
-   <div class="stat"><span>Avg Visit Duration</span><strong>${fmtDur(e.TimeOnSite)}</strong></div></div>`;
+   <div class="stat"><span>Estimated Monthly Visits </span><strong>${fmtNum(e.Visits)}</strong></div>
+   <div class="stat"><span>Bounce Rate </span><strong>${((+e.BounceRate||0)*100).toFixed(1)}%</strong></div>
+   <div class="stat"><span>Pages per Visit </span><strong>${(+e.PagePerVisit||0).toFixed(2)}</strong></div>
+   <div class="stat"><span>Avg Visit Duration </span><strong>${fmtDur(e.TimeOnSite)}</strong></div></div>`;
   const months=Object.entries(d.EstimatedMonthlyVisits||{});
   if(months.length)html+="<h3>Monthly visits history</h3><ul>"+months.map(([m,v])=>`<li>${esc(m.slice(0,7))}: <b>${fmtNum(v)}</b></li>`).join("")+"</ul>";
   html+="<h3>Traffic Sources</h3>"+sources.map(([l,v])=>bar(l,v)).join("");
@@ -1611,7 +1611,7 @@ const TOOLS = [
  sample: {amount: "100000", rate: "5", years: "5"},
  run: v => {
    const P = parseFloat(v.amount), r = parseFloat(v.rate) / 1200, n = parseFloat(v.years) * 12;
-   if (!P || isNaN(r) || !n) throw new Error("Enter amount, rate and years.");
+   if (!(P > 0) || isNaN(r) || r < 0 || !(n > 0)) throw new Error("Enter a positive amount, a rate of 0 or more, and years above 0.");
    const emi = r === 0 ? P / n : P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
    const total = emi * n;
    const money = x => x.toLocaleString(undefined, {maximumFractionDigits: 2});
@@ -2306,7 +2306,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1920, 1080, "zoom-background-maker", false)},
 {id: "etsy-banner-maker", icon: "🖼️", name: "Etsy Banner Maker", cat: "Design",
- desc: "Design a Etsy Banner cover/banner at the exact 3360×840 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design an Etsy Banner cover/banner at the exact 3360×840 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2781,19 +2781,21 @@ function renderToolInfo(t) {
   const step1 = hasFile
     ? "Choose your file(s) above — they stay in your browser and are never uploaded."
     : t.cat === "Design"
-      ? "Type your headline and subtext above, pick a color style and pattern — or tap \u2728 Generate for an AI design."
+      ? "Describe your design in the prompt box above."
       : `Enter your text, keyword or website URL above${t.sample ? " — or tap \u201cLoad example\u201d" : ""}.`;
   const step3 = hasFile
     ? "Tap Download to save your finished file."
     : t.cat === "Design"
-      ? "Tap Download PNG to save your design at the exact platform size."
-      : "Copy the result, download it, or export it as JSON to keep or share.";
+      ? "Tap Download PNG to save your design, or Edit design to change it."
+      : t.id === "traffic-checker"
+        ? "Read the dashboard: visits, sources, countries and keywords. Results are cached 7 days."
+        : "Copy the result, download it, or export it as JSON to keep or share.";
   $("#toolInfo").innerHTML =
     `<h2>What is the ${esc(t.name)} used for?</h2>
      <p>${esc(t.desc)} ${esc(CAT_USES[t.cat] || "")}</p>
      <h2>How to use the ${esc(t.name)}</h2>
      <ol><li>${step1}</li>
-     ${LIVE_TOOLS.has(t.id) || t.id === "word-counter" ? "<li>Results appear instantly as you type — no button to press.</li>" : "<li>Tap “Run tool” and read your result.</li>"}
+     ${t.cat === "Design" ? "<li>Press ✨ Generate — AI creates your image below.</li>" : LIVE_TOOLS.has(t.id) || t.id === "word-counter" ? "<li>Results appear instantly as you type — no button to press.</li>" : "<li>Tap “Run tool” and read your result.</li>"}
      <li>${step3}</li></ol>
      <h2>Frequently asked questions</h2>
      <h3>Is the ${esc(t.name)} free?</h3>
@@ -3024,7 +3026,7 @@ function setupAiDesign() {
 
 function openTool(id) {
   current = TOOLS.find(t => t.id === id && !t.hidden);
-  if (!current) { showHome(); return; }
+  if (!current) { showHome(); toast("Tool not found — pick one below"); return; }
   lastResult = null;
   recent = [id, ...recent.filter(r => r !== id)].slice(0, 6);
   store.set("seo_recent", recent);
@@ -3036,7 +3038,7 @@ function openTool(id) {
     current.desc + " Free online, no sign-up.", "/tools/" + current.id + "/");
   $("#result").innerHTML = "";
   $("#copyBtn").hidden = $("#downloadBtn").hidden = $("#exportBtn").hidden = true;
-  $("#sampleBtn").hidden = !current.sample;
+  $("#sampleBtn").hidden = !current.sample || current.id === "traffic-checker";
   renderFields({});
   $("#runBtn").hidden = LIVE_TOOLS.has(current.id) || current.id === "word-counter";
   renderToolInfo(current);
@@ -3054,7 +3056,7 @@ function openTool(id) {
     const sb = document.createElement("button");
     sb.id = "trafficSampleBtn"; sb.type = "button"; sb.className = "ghost";
     sb.textContent = "Load Sample Data";
-    sb.addEventListener("click", () => { const r = trafficDashboard(TRAFFIC_SAMPLE, false);
+    sb.addEventListener("click", () => { const inp=document.querySelector("#fields input"); if(inp) inp.value="github.com"; const r = trafficDashboard(TRAFFIC_SAMPLE, false);
       $("#result").innerHTML = '<p class="muted">Sample data for UI testing — not a live lookup.</p>' + r.html; });
     document.querySelector(".actions").appendChild(sb);
   }
@@ -3123,7 +3125,7 @@ $("#search").addEventListener("input", renderGrid);
 $("#sampleBtn").addEventListener("click", () => {
   if (current && current.sample) { renderFields({...current.sample});
     if (current.id === "word-counter") setupWordCounter(false);
-    else scheduleLiveRun();
+    else if (LIVE_TOOLS.has(current.id)) runCurrent();
     toast("Example loaded"); }
 });
 $("#clearBtn").addEventListener("click", () => {
@@ -3168,7 +3170,7 @@ function setupSearchSuggest() {
     const q = input.value.trim().toLowerCase();
     clear.hidden = !input.value;
     if (!q) return close();
-    items = VISIBLE_TOOLS.filter(t => (t.name + " " + t.desc + " " + t.cat).toLowerCase().includes(q)).slice(0, 7);
+    items = VISIBLE_TOOLS.filter(t => (t.name + " " + t.desc + " " + t.cat).toLowerCase().includes(q)).slice(0, 8);
     if (!items.length) {
       box.innerHTML = '<p class="suggest-empty">No tools match — try “pdf”, “keyword” or “image”.</p>';
     } else {
@@ -3204,8 +3206,8 @@ function route() {
   const cat = location.hash.match(/^#\/category\/(.+)$/);
   if (match) { openTool(match[1]); if (current) { activeCat = current.cat; syncCatPills(); } }
   else {
-    if (cat) activeCat = decodeURIComponent(cat[1]);
-    showHome();
+    activeCat = cat ? decodeURIComponent(cat[1]) : "All";
+    syncCatPills(); showHome();
   }
 }
 window.addEventListener("hashchange", route);
