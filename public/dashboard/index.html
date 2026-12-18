@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard | TinyBeeLab</title><meta name="robots" content="noindex"><link rel="stylesheet" href="/styles.css?v=7.0.0"></head>
+<body><main style="max-width:800px;margin:40px auto;padding:20px;font-family:Inter,system-ui">
+<h1>🐝 Your Dashboard</h1>
+<p id="who">Checking your browser account…</p>
+<p>Free tools work without an account. This account is saved <b>only in this browser</b> until Supabase cloud accounts are connected — no fake sync.</p>
+<h2>Recently used</h2><ul id="recent"></ul>
+<p><a href="/">← Back to tools</a> · <a href="/pricing/">Pricing</a></p></main>
+<script>
+try{var s=JSON.parse(localStorage.getItem('tbl_session')||'null');
+document.getElementById('who').textContent=s&&s.email?('Signed in as '+s.email+' (this browser only)'):'Not signed in. Use Create account / Log in on the homepage.';
+var r=JSON.parse(localStorage.getItem('seo_recent_tools')||'[]');
+document.getElementById('recent').innerHTML=r.length?r.map(function(id){return '<li><a href="/tools/'+id+'/">'+id+'</a></li>'}).join(''):'<li>No recent tools yet.</li>';
+}catch(e){}
+</script></body></html>
