@@ -174,6 +174,20 @@ function editImage(v, draw) {
   });
 }
 
+function convertImage(v,mime,name,whiteBg){
+  return new Promise((resolve,reject)=>{
+    if(!v.file) return reject(new Error("Choose an image first."));
+    const img=new Image(),url=URL.createObjectURL(v.file);
+    img.onload=()=>{URL.revokeObjectURL(url);
+      const c=document.createElement("canvas");c.width=img.naturalWidth;c.height=img.naturalHeight;
+      const ctx=c.getContext("2d"); if(whiteBg){ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);}
+      ctx.drawImage(img,0,0);
+      c.toBlob(b=>{ if(!b||b.type!==mime) return reject(new Error("Your browser cannot encode "+mime));
+        resolve({html:`<img class="preview-img" src="${URL.createObjectURL(b)}"><p>${c.width}×${c.height} · ${(b.size/1024).toFixed(1)} KB. Tap Download.</p>`,
+        text:name,raw:{bytes:b.size},download:{name,blob:b}});},mime,.92);};
+    img.onerror=()=>reject(new Error("Could not read that image.")); img.src=url;});
+}
+
 /* Social design maker engine: exact-size canvas designs, no API needed */
 const DESIGN_STYLES = {
   Ocean: ["#0ea5e9", "#1e3a8a", "#ffffff"], Sunset: ["#f97316", "#db2777", "#ffffff"],
@@ -2700,8 +2714,8 @@ function showHome() {
   current = null;
   $("#toolView").hidden = true;
   $("#home").hidden = false;
-  setMeta("186 Free Online Tools — SEO, PDF, Image & Design | TinyBeeLab",
-    "186 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
+  setMeta("198 Free Online Tools — SEO, PDF, Image & Design | TinyBeeLab",
+    "198 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid();
   let cg = $("#catGrid");
   if (!cg) { cg = document.createElement("section"); cg.id = "catGrid";
