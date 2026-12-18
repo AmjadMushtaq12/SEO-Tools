@@ -2186,12 +2186,13 @@ const TOOLS = [
      {name: ((v.title || "note").toLowerCase().replace(/[^a-z0-9]+/g, "-") || "note") + ".txt", content});
  }},
 {id: "plagiarism-checker", icon: "🕵️", name: "Plagiarism Checker", cat: "Content",
- desc: "Real plagiarism check powered by Winston AI: similarity score and matching sources. Minimum 100 characters.",
+ desc: "Real plagiarism check powered by Winston AI: similarity score and matching sources. Free limit 100 words per check, minimum 100 characters.",
  fields: [TA("text", "Your text to check (min 100 characters)")],
  sample: {text: "Search engine optimisation helps your website appear higher in Google results. Good SEO combines useful content, the right keywords, fast pages and quality backlinks for long term growth."},
  run: async v => {
    const text=(v.text||"").trim();
    if (text.length<100) throw new Error("Enter at least 100 characters to check.");
+   if (text.split(/\s+/).length>100) throw new Error("Free limit: please check up to 100 words at a time.");
    const r=await fetch("/api/plagiarism-checker",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});
    const d=await r.json().catch(()=>({}));
    if(!r.ok) throw new Error(d.error||"Plagiarism check failed. Try again.");

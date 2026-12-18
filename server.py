@@ -370,7 +370,7 @@ def plagiarism_checker(data):
         raise ValueError("Plagiarism checker is not configured yet.")
     text=str(data.get("text","")).strip()
     if len(text)<100: raise ValueError("Enter at least 100 characters to check.")
-    if len(text)>20000: raise ValueError("Please check up to 20,000 characters at a time.")
+    if len(text.split())>100: raise ValueError("Free limit: please check up to 100 words at a time.")
     body=json.dumps({"text":text,"language":"auto","country":"us"}).encode()
     req=urllib.request.Request("https://api.gowinston.ai/v2/plagiarism",data=body,
       headers={"Authorization":"Bearer "+key,"Content-Type":"application/json","User-Agent":"Mozilla/5.0 TinyBeeLab"})
