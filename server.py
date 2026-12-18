@@ -148,11 +148,28 @@ def ai_text(data):
         raise ValueError("AI is not configured yet.")
     mode = str(data.get("mode", "")).strip()
     text = str(data.get("text", "")).strip()[:8000]
-    if mode not in ("paraphrase", "summarize"):
+    if len(text) < 3:
+        raise ValueError("Enter a topic or text first.")
+    TASKS = {
+      "write": "Write helpful content about the following. Do not invent statistics, citations or facts. Return only the content:",
+      "email": "Write a clear email (subject line + body) for the following. Never claim it was sent. Return only the email:",
+      "rewrite": "Rewrite improving clarity and flow, preserve facts/names/numbers. Return only rewritten text:",
+      "grammar": "Correct grammar, spelling and punctuation. List corrections with reasons, then corrected text. Do not claim perfection:",
+      "tone": "Rewrite in the requested tone if stated, preserve meaning. Return only rewritten text:",
+      "business": "Write business descriptions using ONLY facts provided; never invent awards/customers/years. Short + detailed + social bio:",
+      "outline": "Create a blog outline: title, intro direction, H2/H3, questions, conclusion. No invented search volume:",
+      "meeting": "Turn notes into summary, discussion points, decisions, action items. Only assign people/deadlines if explicitly stated:",
+      "ideas": "Generate content ideas, titles, angles, audience questions. Label as AI-generated ideas, not verified trends:",
+      "social": "Write platform-appropriate social content for the following. Do not invent performance data. Return only the content:",
+      "keywords": "Suggest keyword ideas (AI-generated suggestions, NOT verified search-volume/CPC data). Group by intent:",
+    }
+    if mode in TASKS:
+        prompt = TASKS[mode] + "\n\n" + text
+    elif mode not in ("paraphrase", "summarize"):
         raise ValueError("Unknown AI mode.")
-    if len(text) < 20:
-        raise ValueError("Enter at least a sentence or two.")
-    if mode == "paraphrase":
+    if mode in TASKS:
+        pass
+    elif mode == "paraphrase":
         prompt = ("Rewrite the following text in fresh, natural words keeping the same meaning. "
                   "Return only the rewritten text, no explanation:\n\n" + text)
     else:

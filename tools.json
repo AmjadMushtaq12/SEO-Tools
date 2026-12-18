@@ -1,5 +1,5 @@
 {
- "count": 141,
+ "count": 171,
  "tools": [
   {
    "name": "Website SEO Audit",
@@ -1270,6 +1270,276 @@
    "status": "functional",
    "processing": "server",
    "test_status": "verified"
+  },
+  {
+   "name": "AI Writing Assistant",
+   "category": "Content",
+   "url": "/tools/ai-writing-assistant/",
+   "description": "Real AI (Gemini) ai writing assistant \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "AI Email Writer",
+   "category": "Content",
+   "url": "/tools/ai-email-writer/",
+   "description": "Real AI (Gemini) ai email writer \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "AI Text Rewriter",
+   "category": "Content",
+   "url": "/tools/ai-text-rewriter/",
+   "description": "Real AI (Gemini) ai text rewriter \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "AI Grammar Checker",
+   "category": "Content",
+   "url": "/tools/grammar-checker/",
+   "description": "Real AI (Gemini) ai grammar checker \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "AI Tone Changer",
+   "category": "Content",
+   "url": "/tools/ai-tone-changer/",
+   "description": "Real AI (Gemini) ai tone changer \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Business Description Generator",
+   "category": "Content",
+   "url": "/tools/business-description-generator/",
+   "description": "Real AI (Gemini) business description generator \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Blog Outline Generator",
+   "category": "Content",
+   "url": "/tools/blog-outline-generator/",
+   "description": "Real AI (Gemini) blog outline generator \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Meeting Notes Generator",
+   "category": "Content",
+   "url": "/tools/meeting-notes-generator/",
+   "description": "Real AI (Gemini) meeting notes generator \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Content Ideas Generator",
+   "category": "Content",
+   "url": "/tools/content-ideas-generator/",
+   "description": "Real AI (Gemini) content ideas generator \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Instagram Caption Generator",
+   "category": "Content",
+   "url": "/tools/instagram-caption-generator/",
+   "description": "Real AI (Gemini) instagram caption generator \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "TikTok Script Generator",
+   "category": "Content",
+   "url": "/tools/tiktok-script-generator/",
+   "description": "Real AI (Gemini) tiktok script generator \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "YouTube Title Generator",
+   "category": "Content",
+   "url": "/tools/youtube-title-generator/",
+   "description": "Real AI (Gemini) youtube title generator \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "YouTube Description Generator",
+   "category": "Content",
+   "url": "/tools/youtube-description-generator/",
+   "description": "Real AI (Gemini) youtube description generator \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "LinkedIn Post Generator",
+   "category": "Content",
+   "url": "/tools/linkedin-post-generator/",
+   "description": "Real AI (Gemini) linkedin post generator \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Facebook Post Generator",
+   "category": "Content",
+   "url": "/tools/facebook-post-generator/",
+   "description": "Real AI (Gemini) facebook post generator \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Social Media Bio Generator",
+   "category": "Content",
+   "url": "/tools/social-bio-generator/",
+   "description": "Real AI (Gemini) social media bio generator \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Social Media Hook Generator",
+   "category": "Content",
+   "url": "/tools/hook-generator/",
+   "description": "Real AI (Gemini) social media hook generator \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "CTA Generator",
+   "category": "Content",
+   "url": "/tools/cta-generator/",
+   "description": "Real AI (Gemini) cta generator \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Keyword Suggestion Generator",
+   "category": "Keywords",
+   "url": "/tools/keyword-suggestions/",
+   "description": "Real AI (Gemini) keyword suggestion generator \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Related Keywords Finder",
+   "category": "Keywords",
+   "url": "/tools/related-keywords/",
+   "description": "Real AI (Gemini) related keywords finder \u2014 review and edit before use.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Character Counter",
+   "category": "Content",
+   "url": "/tools/character-counter/",
+   "description": "Count characters with/without spaces, words, sentences, paragraphs and lines locally.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Reading Time Calculator",
+   "category": "Content",
+   "url": "/tools/reading-time-calculator/",
+   "description": "Estimate reading time from word count and your words-per-minute speed.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Text Cleanup Tool",
+   "category": "Content",
+   "url": "/tools/text-cleanup/",
+   "description": "Remove extra spaces, blank lines and duplicate lines locally.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Keyword Frequency Counter",
+   "category": "Keywords",
+   "url": "/tools/keyword-frequency/",
+   "description": "Word frequency table from your text, processed locally.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Keyword Clustering Tool",
+   "category": "Keywords",
+   "url": "/tools/keyword-clustering/",
+   "description": "Group keywords by shared tokens (documented token-similarity method, not SERP data).",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Keyword Intent Classifier",
+   "category": "Keywords",
+   "url": "/tools/keyword-intent-classifier/",
+   "description": "Heuristic intent estimate: informational, navigational, commercial or transactional.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Keyword List Cleaner",
+   "category": "Keywords",
+   "url": "/tools/keyword-list-cleaner/",
+   "description": "Deduplicate, trim, lowercase and sort a keyword list locally.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Keyword Comparison Tool",
+   "category": "Keywords",
+   "url": "/tools/keyword-comparison/",
+   "description": "Compare keyword structure and shared terms. No invented volume/CPC.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Keyword Cannibalization Checker",
+   "category": "Keywords",
+   "url": "/tools/keyword-cannibalization-checker/",
+   "description": "Find potential overlap from page titles/URLs you paste (potential, not proof).",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase6"
+  },
+  {
+   "name": "Keyword Volume & CPC Checker",
+   "category": "Keywords",
+   "url": "/tools/keyword-metrics-checker/",
+   "description": "Verified volume/CPC/difficulty needs an approved data provider \u2014 no fake metrics.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase6"
   }
  ]
 }
