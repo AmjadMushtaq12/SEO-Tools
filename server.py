@@ -325,8 +325,7 @@ def traffic_checker(data):
     domain=domain.replace("https://","").replace("http://","").removeprefix("www.").split("/")[0]
     if "." not in domain: raise ValueError("Enter a valid website, e.g. example.com")
     from urllib.parse import quote
-    for path in (f"/getDomainOverview?domain={quote(domain)}",f"/domain?domain={quote(domain)}",
-                 f"/v1/domain?domain={quote(domain)}",f"/traffic?domain={quote(domain)}"):
+    for path in (f"/domain/overview?domain={quote(domain)}",):
         req=urllib.request.Request(f"https://{host}{path}",
           headers={"X-RapidAPI-Key":key,"X-RapidAPI-Host":host,"Accept":"application/json"})
         try:
