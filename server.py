@@ -327,7 +327,7 @@ def traffic_checker(data):
     from urllib.parse import quote
     for path in (f"/domain/overview?domain={quote(domain)}",):
         req=urllib.request.Request(f"https://{host}{path}",
-          headers={"X-RapidAPI-Key":key,"X-RapidAPI-Host":host,"Accept":"application/json"})
+          headers={"X-RapidAPI-Key":key,"X-RapidAPI-Host":host,"Accept":"application/json","User-Agent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"})
         try:
             with urllib.request.urlopen(req,timeout=30) as resp:
                 return json.loads(resp.read().decode())
