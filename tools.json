@@ -1,5 +1,5 @@
 {
- "count": 186,
+ "count": 198,
  "tools": [
   {
    "name": "Website SEO Audit",
@@ -1672,6 +1672,114 @@
    "category": "Technical",
    "url": "/tools/page-indexing-diagnostics/",
    "description": "Combine status, robots, canonical and content signals.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "JPG to PNG Converter",
+   "category": "Images",
+   "url": "/tools/jpg-to-png/",
+   "description": "Convert JPG image data to PNG in your browser.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "PNG to JPG Converter",
+   "category": "Images",
+   "url": "/tools/png-to-jpg/",
+   "description": "Convert PNG to JPG on white background (transparency removed).",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "WebP Converter",
+   "category": "Images",
+   "url": "/tools/webp-converter/",
+   "description": "Convert image to WebP if your browser encoder supports it.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Image Information",
+   "category": "Images",
+   "url": "/tools/image-information/",
+   "description": "Show file name, type, size, dimensions and aspect ratio. No invented EXIF.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Image Size Calculator",
+   "category": "Images",
+   "url": "/tools/image-size-calculator/",
+   "description": "Megapixels, aspect ratio and raw pixel memory estimate.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "PDF Page Counter",
+   "category": "PDF",
+   "url": "/tools/pdf-page-counter/",
+   "description": "Count actual PDF pages in your browser.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "PDF Watermark Tool",
+   "category": "PDF",
+   "url": "/tools/pdf-watermark/",
+   "description": "Add a text watermark to every PDF page locally.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "PDF Page Extractor",
+   "category": "PDF",
+   "url": "/tools/pdf-page-extractor/",
+   "description": "Extract selected pages (e.g. 1-3,5) to a new PDF.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Social Media Post Maker",
+   "category": "Design",
+   "url": "/tools/social-media-post-maker/",
+   "description": "Design a 1080\u00d71080 social post. Describe it, AI generates the image, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Open House Flyer Maker",
+   "category": "Design",
+   "url": "/tools/open-house-flyer-maker/",
+   "description": "Design an open-house flyer 1080\u00d71350 using only facts you provide. Describe it, AI generates the image, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Real Estate Carousel Maker",
+   "category": "Design",
+   "url": "/tools/real-estate-carousel-maker/",
+   "description": "Design a 1080\u00d71080 property carousel slide from verified facts. Describe it, AI generates the image, download PNG free.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "phase"
+  },
+  {
+   "name": "Property Marketing Graphic Maker",
+   "category": "Design",
+   "url": "/tools/property-marketing-maker/",
+   "description": "Design a 1200\u00d7628 property graphic from verified facts. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "phase"
