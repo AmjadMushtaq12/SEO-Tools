@@ -3480,6 +3480,33 @@ function setupAiDesign() {
   });
 }
 
+function setupPlagiarism(){
+  const fields=$("#fields"), act=document.querySelector(".actions");
+  fields.hidden=false; if(act) act.hidden=true;
+  fields.innerHTML=`<div class="plag-card">
+   <div class="plag-tabs"><span class="plag-tab active">📝 Text</span><span class="plag-tab" title="Coming with larger plan">Upload</span><span class="plag-tab" title="Coming with larger plan">URL</span></div>
+   <textarea id="plagText" rows="9" placeholder="Paste your text here… (100 characters minimum, 100 words maximum free)"></textarea>
+   <div class="plag-meta"><span id="plagCount">0 words · 0 characters</span><span>Free limit: 100 words</span></div>
+   <div class="plag-actions"><button id="plagCheck" class="plag-btn" type="button">🔍 Check Plagiarism</button>
+   <button id="plagSample" type="button">Load example</button><button id="plagClear" type="button">Clear</button></div>
+   <p class="muted small">🔒 Text is sent securely to Winston AI only for this check.</p></div>`;
+  const ta=$("#plagText"), cnt=$("#plagCount");
+  const upd=()=>{const w=ta.value.trim()?ta.value.trim().split(/\s+/).length:0;cnt.textContent=w+" words · "+ta.value.length+" characters";cnt.style.color=w>100?"#dc2626":"";};
+  ta.addEventListener("input",upd); upd();
+  $("#plagClear").onclick=()=>{ta.value="";upd();$("#result").innerHTML="";};
+  $("#plagSample").onclick=()=>{ta.value=current.sample.text;upd();};
+  $("#plagCheck").onclick=async()=>{
+    const btn=$("#plagCheck"); btn.disabled=true; btn.textContent="⏳ Scanning…";
+    $("#result").innerHTML='<div class="plag-card"><p><span class="spinner"></span> Scanning sources… please wait</p></div>';
+    try{ lastResult=await current.run({text:ta.value});
+      $("#result").innerHTML=lastResult.html;
+      $("#copyBtn").hidden=false; $("#downloadBtn").hidden=false;
+      if(act) act.hidden=false;
+    }catch(e){ $("#result").innerHTML=`<div class="err">⚠️ ${esc(e.message)}</div>`; }
+    btn.disabled=false; btn.textContent="🔍 Check Plagiarism";
+  };
+}
+
 function openTool(id) {
   current = TOOLS.find(t => t.id === id && !t.hidden);
   if (!current) { showHome(); toast("Tool not found — pick one below"); return; }
@@ -3500,6 +3527,7 @@ function openTool(id) {
   renderToolInfo(current);
   if (current.id === "word-counter") setupWordCounter(true);
   if (current.id === "image-resizer") setupImageResizer();
+  if (current.id === "plagiarism-checker") setupPlagiarism();
   if (current.id !== "word-counter") $("#liveStats").innerHTML = "";
   const isDesign = current.cat === "Design";
   $("#fields").hidden = isDesign;

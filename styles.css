@@ -657,3 +657,11 @@ main{max-width:1200px;margin:0 auto;padding:0 16px}
 .topbar a,.topbar button{white-space:nowrap;flex:0 0 auto}
 #langSel{flex:0 0 auto}
 @media(max-width:760px){.topbar{height:56px;min-height:56px;max-height:56px;gap:10px;padding-left:12px;padding-right:12px}.topbar nav{gap:12px!important}#langSel{width:118px!important;max-width:118px!important}}
+
+.plag-card{background:#fff;border:1px solid #e5e7eb;border-radius:18px;padding:20px;box-shadow:0 10px 30px rgba(21,29,56,.08)}
+.plag-tabs{display:flex;gap:8px;margin-bottom:14px}.plag-tab{padding:8px 16px;border-radius:99px;background:#F8F9FB;font-weight:700}.plag-tab.active{background:#F4B938;color:#202936}
+#plagText{width:100%;box-sizing:border-box;border:2px solid #e5e7eb;border-radius:14px;padding:16px;font-size:16px;line-height:1.6}
+#plagText:focus{border-color:#F4B938;outline:none}
+.plag-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:10px 0;color:#64748b;font-size:14px}
+.plag-actions{display:flex;gap:10px;flex-wrap:wrap}.plag-btn{background:linear-gradient(135deg,#F4B938,#D99B19);color:#202936;font-weight:800;border:0;border-radius:12px;padding:14px 26px;font-size:16px;cursor:pointer}
+@media(max-width:640px){.plag-btn{width:100%}}
