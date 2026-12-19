@@ -3482,7 +3482,7 @@ function setupAiDesign() {
 
 function setupPlagiarism(){
   const fields=$("#fields"), act=document.querySelector(".actions");
-  fields.hidden=false; if(act) act.hidden=true;
+  fields.hidden=false; if(act) act.hidden=true; setTimeout(()=>{const a=document.querySelector(".actions"); if(a && current && current.id==="plagiarism-checker" && !lastResult) a.hidden=true;},50);
   fields.innerHTML=`<div class="plag-card">
    <div class="plag-tabs"><span class="plag-tab active">📝 Text</span><span class="plag-tab" title="Coming with larger plan">Upload</span><span class="plag-tab" title="Coming with larger plan">URL</span></div>
    <textarea id="plagText" rows="9" placeholder="Paste your text here… (100 characters minimum, 100 words maximum free)"></textarea>
