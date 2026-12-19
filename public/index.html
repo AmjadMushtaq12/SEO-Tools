@@ -200,13 +200,13 @@
   var missing=uniq.filter(function(t){return !cache[t]});
   function chunk(i){
     if(i>=missing.length){try{localStorage.setItem('tbl_tr_'+code,JSON.stringify(cache))}catch(e){} return;}
-    var part=missing.slice(i,i+60);
+    var part=missing.slice(i,i+25);
     fetch('/api/ai-text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'translate',lang:code,text:JSON.stringify(part)})})
     .then(function(r){return r.json()}).then(function(d){
       var arr=JSON.parse((d.result||'[]').replace(/```json|```/g,''));
       part.forEach(function(t,j){if(arr[j])cache[t]=arr[j]});
-      applyMap(cache); chunk(i+60);
-    }).catch(function(){chunk(i+60)});
+      applyMap(cache); chunk(i+25);
+    }).catch(function(){chunk(i+25)});
   }
   chunk(0);
  }
