@@ -3089,6 +3089,7 @@ function showHome() {
   setMeta("209 Free Online Tools — SEO, PDF, Image & Design | TinyBeeLab",
     "209 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid();
+  const cg0 = $("#catGrid"); if (cg0) cg0.remove(); return;
   let cg = $("#catGrid");
   if (!cg) { cg = document.createElement("section"); cg.id = "catGrid";
     cg.innerHTML = "<h2>Tool categories</h2><div class=\"cat-grid\">" + CATEGORY_REGISTRY.map(c => {
