@@ -2213,6 +2213,9 @@ const TOOLS = [
    return {html:`<h3>📊 Plagiarism Report</h3>
      <div style="display:flex;gap:10px;flex-wrap:wrap">${card("Plagiarism",plag+"%","#dc2626")}${card("Unique",unique+"%","#16a34a")}${card("Sources",String(res.sourceCounts??sources.length),"#F4B938")}${card("Words",String(res.textWordCounts??""),"#202936")}</div>
      <div style="height:14px;border-radius:99px;overflow:hidden;display:flex;margin:14px 0;background:#e5e7eb"><div style="width:${unique}%;background:#16a34a"></div><div style="width:${plag}%;background:#dc2626"></div></div>
+     <p><b>Legend:</b> <span style="background:#fecaca;padding:2px 8px;border-radius:6px">Matched</span> <span style="background:#bbf7d0;padding:2px 8px;border-radius:6px">Unique</span> <span style="background:#fde68a;padding:2px 8px;border-radius:6px">Similar/Rephrased (if API identifies)</span></p>
+     <div class="plag-card" style="margin:12px 0"><b>Score Breakdown</b><br>Exact matched words: ${res.identicalWordCounts??"Not provided"} · Similar words: ${res.similarWordCounts??"Not provided"} · Total matched words: ${res.totalPlagiarismWords??"Not provided"} · Unique: ${unique}%</div>
+     <details open><summary><b>Original Document (highlighted)</b></summary><p style="line-height:1.9">${sentences.map((x,i)=>{const hit=matchedSeq.some(m=>m&&x.toLowerCase().includes(m.slice(0,40)));return `<span title="${hit?"Matched":"Unique"}" style="background:${hit?"#fecaca":"#bbf7d0"};padding:2px 4px;border-radius:6px">${esc(x)}</span>`}).join(" ")}</p></details>
      <details open><summary><b>Sentence Analysis (${sentences.length})</b></summary>${sentHtml}</details>
      <details open><summary><b>Matched Sources (${sources.length})</b></summary>${srcHtml}</details>
      <details><summary><b>Original Document</b></summary><p>${esc(text)}</p></details>
@@ -3489,7 +3492,7 @@ function setupPlagiarism(){
    <div class="plag-meta"><span id="plagCount">0 words · 0 characters</span><span>Free limit: 100 words</span></div>
    <div class="plag-actions"><button id="plagCheck" class="plag-btn" type="button">🔍 Check Plagiarism</button>
    <button id="plagSample" type="button">Load example</button><button id="plagClear" type="button">Clear</button></div>
-   <p class="muted small">🔒 Text is sent securely to Winston AI only for this check.</p></div>`;
+   </div>`;
   const ta=$("#plagText"), cnt=$("#plagCount");
   const upd=()=>{const w=ta.value.trim()?ta.value.trim().split(/\s+/).length:0;cnt.textContent=w+" words · "+ta.value.length+" characters";cnt.style.color=w>100?"#dc2626":"";};
   ta.addEventListener("input",upd); upd();
