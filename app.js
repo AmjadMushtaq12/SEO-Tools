@@ -2188,7 +2188,7 @@ const TOOLS = [
      {name: ((v.title || "note").toLowerCase().replace(/[^a-z0-9]+/g, "-") || "note") + ".txt", content});
  }},
 {id: "plagiarism-checker", icon: "🕵️", name: "Plagiarism Checker", cat: "Content",
- desc: "Real plagiarism check powered by Winston AI: detailed report with score, unique %, matched sources and sentence analysis. Free limit 100 words, minimum 100 characters. Text is sent securely to Winston AI.",
+ desc: "Real plagiarism check powered by Winston AI: detailed report with score, unique %, matched sources and sentence analysis. Free limit 100 words, minimum 100 characters.",
  fields: [TA("text", "Paste your text here (100 characters minimum, 100 words maximum)")],
  sample: {text: "Search engine optimisation helps your website appear higher in Google results. Good SEO combines useful content, the right keywords, fast pages and quality backlinks for long term growth."},
  run: async v => {
@@ -2198,28 +2198,42 @@ const TOOLS = [
    const r=await fetch("/api/plagiarism-checker",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text})});
    const d=await r.json().catch(()=>({}));
    if(!r.ok) throw new Error(d.error||"Plagiarism check failed. Try again.");
-   const res=d.result||{}, sources=d.sources||[];
+   const res=d.result||{};
    const plag=Number(res.score??0), unique=Math.max(0,100-plag);
    const sentences=(text.match(/[^.!?\n]+[.!?]+/g)||[text]).map(s=>s.trim()).filter(Boolean);
-   const matchedSeq=(d.indexes||[]).map(i=>String(i.sequence||"").toLowerCase());
-   const sentHtml=sentences.map((s,i)=>{
-     const hit=matchedSeq.some(m=>m&&s.toLowerCase().includes(m.slice(0,40)))||sources.some(src=>(src.plagiarismFound||[]).some(p=>s.toLowerCase().includes(String(p.sequence||"").toLowerCase().slice(0,40))));
-     const color=hit?"#dc2626":"#16a34a", label=hit?"Matched":"Unique";
-     return `<div style="border-left:4px solid ${color};padding:8px 12px;margin:8px 0;background:#F8F9FB;border-radius:8px"><b style="color:${color}">${label}</b> · Sentence ${i+1}<br>${esc(s)}</div>`;
-   }).join("");
-   const srcHtml=sources.length?sources.map(s=>`<div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0"><b>${esc(s.title||s.url||"Source")}</b><br><span>${esc(String(s.score??""))}% match · ${esc(String(s.plagiarismWords??""))} words</span><br><a href="${esc(s.url||"#")}" target="_blank" rel="noopener">Open Source ↗</a></div>`).join(""):"<p>✅ No matching sources found.</p>";
+   const seqs=a=>(a||[]).map(x=>String(x&&(x.sequence||x.word||x.text)||x||"").toLowerCase()).filter(Boolean);
+   const matchedSeq=seqs(d.indexes), similarSeq=seqs(d.similarWords);
+   const seen=new Set();
+   const sources=(d.sources||[]).filter(x=>{const k=String(x.url||x.title||"").toLowerCase();if(!k||seen.has(k))return false;seen.add(k);return Number(x.score||0)>0||Number(x.plagiarismWords||0)>0;}).sort((a,b)=>Number(b.score||0)-Number(a.score||0));
+   const sentInfo=sentences.map((s,i)=>{
+     const low=s.toLowerCase();
+     const srcIdx=sources.map((src,j)=>seqs(src.plagiarismFound).some(m=>low.includes(m.slice(0,40)))?j:-1).filter(j=>j>=0);
+     const hit=srcIdx.length>0||matchedSeq.some(m=>low.includes(m.slice(0,40)));
+     const similar=!hit&&similarSeq.some(m=>m.length>3&&low.includes(m.slice(0,40)));
+     return {s,i,hit,similar,srcIdx,status:hit?"Matched":similar?"Similar":"Unique"};
+   });
+   const matchedCount=sentInfo.filter(x=>x.hit).length, uniqueCount=sentInfo.filter(x=>x.status==="Unique").length;
+   const detail=x=>x.hit?(x.srcIdx.length?x.srcIdx.map(j=>`Sentence ${x.i+1} matched: ${sources[j].title||sources[j].url} (${sources[j].score??""}% match)`).join(" | "):`Sentence ${x.i+1}: matched content, source not identified by API.`):`Sentence ${x.i+1}: no matching source found.`;
+   const sentHtml=sentInfo.map(x=>{const color=x.hit?"#dc2626":x.similar?"#d97706":"#16a34a";
+     return `<div data-status="${x.status}" onclick="document.getElementById('plagDetail').textContent=this.dataset.detail" data-detail="${esc(detail(x))}" style="cursor:pointer;border-left:4px solid ${color};padding:8px 12px;margin:8px 0;background:#F8F9FB;border-radius:8px"><b style="color:${color}">${x.status}</b> · Sentence ${x.i+1}${x.srcIdx.length?` · Source ${x.srcIdx.map(j=>j+1).join(", ")}`:""}<br>${esc(x.s)}</div>`;}).join("");
+   const domain=u=>{try{return new URL(u).hostname}catch(e){return ""}};
+   const srcHtml=sources.length?sources.map((s,j)=>{
+     const rel=sentInfo.filter(x=>x.srcIdx.includes(j)).map(x=>x.i+1);
+     const excerpt=seqs(s.plagiarismFound)[0]||"";
+     return `<div style="border:1px solid #e5e7eb;border-radius:12px;padding:12px;margin:8px 0"><b>${j+1}. ${esc(s.title||s.url||"Source")}</b><br><span>${esc(domain(s.url))} · ${esc(String(s.score??""))}% match · ${esc(String(s.plagiarismWords??"Not provided"))} words${rel.length?` · Sentences ${rel.join(", ")}`:""}</span>${excerpt?`<br><i>“${esc(excerpt.slice(0,160))}”</i>`:""}<br><a href="${esc(s.url||"#")}" target="_blank" rel="noopener">Open Source ↗</a></div>`;}).join(""):"<p>✅ No matching sources found.</p>";
    const card=(label,val,color)=>`<div style="flex:1;min-width:130px;background:#fff;border:1px solid #e5e7eb;border-top:4px solid ${color};border-radius:14px;padding:14px;text-align:center"><div style="font-size:28px;font-weight:800;color:${color}">${val}</div><div>${label}</div></div>`;
-   const summary=`TinyBeeLab Plagiarism Report\nPlagiarism: ${plag}%\nUnique: ${unique}%\nWords checked: ${res.textWordCounts??""}\nSources: ${res.sourceCounts??sources.length}\n\nOriginal text:\n${text}`;
-   return {html:`<h3>📊 Plagiarism Report</h3>
-     <div style="display:flex;gap:10px;flex-wrap:wrap">${card("Plagiarism",plag+"%","#dc2626")}${card("Unique",unique+"%","#16a34a")}${card("Sources",String(res.sourceCounts??sources.length),"#F4B938")}${card("Words",String(res.textWordCounts??""),"#202936")}</div>
+   const summary=`TinyBeeLab Plagiarism Report\nPlagiarism: ${plag}%\nUnique: ${unique}%\nWords checked: ${res.textWordCounts??""}\nSources: ${sources.length}\nMatched sentences: ${matchedCount}\nUnique sentences: ${uniqueCount}\nExact matched words: ${res.identicalWordCounts??"Not provided"}\nSimilar words: ${res.similarWordCounts??"Not provided"}\n\nSources:\n${sources.map(s=>`- ${s.title||s.url} (${s.score??""}%) ${s.url||""}`).join("\n")||"None"}\n\nOriginal text:\n${text}`;
+   const filterBtn=(label,val)=>`<button type="button" onclick="this.closest('#plagReport').querySelectorAll('[data-status]').forEach(e=>e.style.display=('${val}'==='All'||e.dataset.status==='${val}')?'':'none')" style="padding:6px 12px;border-radius:99px;border:1px solid #e5e7eb;background:#fff;cursor:pointer">${label}</button>`;
+   return {html:`<div id="plagReport"><h3>📊 Plagiarism Report</h3>
+     <div style="display:flex;gap:10px;flex-wrap:wrap">${card("Plagiarism",plag+"%","#dc2626")}${card("Unique",unique+"%","#16a34a")}${card("Sources",String(sources.length),"#F4B938")}${card("Words",String(res.textWordCounts??""),"#202936")}</div>
+     <p>Matched sentences: <b>${matchedCount}</b> · Unique sentences: <b>${uniqueCount}</b> · Total sentences: <b>${sentences.length}</b></p>
      <div style="height:14px;border-radius:99px;overflow:hidden;display:flex;margin:14px 0;background:#e5e7eb"><div style="width:${unique}%;background:#16a34a"></div><div style="width:${plag}%;background:#dc2626"></div></div>
-     <p><b>Legend:</b> <span style="background:#fecaca;padding:2px 8px;border-radius:6px">Matched</span> <span style="background:#bbf7d0;padding:2px 8px;border-radius:6px">Unique</span> <span style="background:#fde68a;padding:2px 8px;border-radius:6px">Similar/Rephrased (if API identifies)</span></p>
+     <p><b>Legend:</b> <span style="background:#fecaca;padding:2px 8px;border-radius:6px">Matched</span> <span style="background:#bbf7d0;padding:2px 8px;border-radius:6px">Unique</span> <span style="background:#fde68a;padding:2px 8px;border-radius:6px">Similar (only if API identifies)</span></p>
      <div class="plag-card" style="margin:12px 0"><b>Score Breakdown</b><br>Exact matched words: ${res.identicalWordCounts??"Not provided"} · Similar words: ${res.similarWordCounts??"Not provided"} · Total matched words: ${res.totalPlagiarismWords??"Not provided"} · Unique: ${unique}%</div>
-     <details open><summary><b>Original Document (highlighted)</b></summary><p style="line-height:1.9">${sentences.map((x,i)=>{const hit=matchedSeq.some(m=>m&&x.toLowerCase().includes(m.slice(0,40)));return `<span title="${hit?"Matched":"Unique"}" style="background:${hit?"#fecaca":"#bbf7d0"};padding:2px 4px;border-radius:6px">${esc(x)}</span>`}).join(" ")}</p></details>
-     <details open><summary><b>Sentence Analysis (${sentences.length})</b></summary>${sentHtml}</details>
+     <details open><summary><b>Original Document (highlighted — tap a sentence)</b></summary><p style="line-height:1.9">${sentInfo.map(x=>`<span onclick="document.getElementById('plagDetail').textContent=this.dataset.detail" data-detail="${esc(detail(x))}" title="${x.status}" style="cursor:pointer;background:${x.hit?"#fecaca":x.similar?"#fde68a":"#bbf7d0"};padding:2px 4px;border-radius:6px">${esc(x.s)}</span>`).join(" ")}</p><p id="plagDetail" class="muted">Tap a highlighted sentence to see its source.</p></details>
+     <details open><summary><b>Sentence Analysis (${sentences.length})</b></summary><p style="display:flex;gap:6px;flex-wrap:wrap">${filterBtn("All","All")}${filterBtn("Matched","Matched")}${filterBtn("Similar","Similar")}${filterBtn("Unique","Unique")}</p>${sentHtml}</details>
      <details open><summary><b>Matched Sources (${sources.length})</b></summary>${srcHtml}</details>
-     <details><summary><b>Original Document</b></summary><p>${esc(text)}</p></details>
-     <p class="muted">Powered by Winston AI. Results identify matching content; review sources before making decisions.</p>`,
+     <p class="muted">Results identify matching content; review sources before making decisions.</p></div>`,
      text:summary, raw:d, download:{name:"tinybeelab-plagiarism-report.txt",content:summary}};
  }},
 {id: "image-to-text", icon: "🔤", name: "Image to Text Converter (OCR)", cat: "Images",
