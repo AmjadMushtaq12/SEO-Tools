@@ -185,7 +185,32 @@
    document.cookie='googtrans=/en/'+gt+';path=/;domain='+location.hostname;
    location.reload();
  });
- apply(localStorage.getItem('tbl_lang')||'en');
+
+ function translatePage(code){
+  if(code==='en') return;
+  var nodes=[],texts=[];
+  var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
+    if(!n.nodeValue.trim()||n.parentElement.closest('script,style,select,textarea')) return NodeFilter.FILTER_REJECT;
+    return NodeFilter.FILTER_ACCEPT;}});
+  var n; while(n=walker.nextNode()){nodes.push(n);texts.push(n.nodeValue.trim());}
+  var uniq=[...new Set(texts)].slice(0,500);
+  var cache={}; try{cache=JSON.parse(localStorage.getItem('tbl_tr_'+code)||'{}')}catch(e){}
+  function applyMap(map){nodes.forEach(function(node,i){var t=texts[i]; if(map[t]) node.nodeValue=node.nodeValue.replace(t,map[t]);});}
+  applyMap(cache);
+  var missing=uniq.filter(function(t){return !cache[t]});
+  function chunk(i){
+    if(i>=missing.length){try{localStorage.setItem('tbl_tr_'+code,JSON.stringify(cache))}catch(e){} return;}
+    var part=missing.slice(i,i+60);
+    fetch('/api/ai-text',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'translate',lang:code,text:JSON.stringify(part)})})
+    .then(function(r){return r.json()}).then(function(d){
+      var arr=JSON.parse((d.result||'[]').replace(/```json|```/g,''));
+      part.forEach(function(t,j){if(arr[j])cache[t]=arr[j]});
+      applyMap(cache); chunk(i+60);
+    }).catch(function(){chunk(i+60)});
+  }
+  chunk(0);
+ }
+ var saved=localStorage.getItem('tbl_lang')||'en'; apply(saved); setTimeout(function(){translatePage(saved)},800);
 })();
 </script>
 <div id="google_translate_element" style="position:absolute;left:-9999px;top:-9999px"></div>

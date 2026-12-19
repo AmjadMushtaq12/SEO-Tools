@@ -147,7 +147,7 @@ def ai_text(data):
     if not key:
         raise ValueError("AI is not configured yet.")
     mode = str(data.get("mode", "")).strip()
-    text = str(data.get("text", "")).strip()[:8000]
+    text = str(data.get("text", "")).strip()[:20000]
     if len(text) < 3:
         raise ValueError("Enter a topic or text first.")
     TASKS = {
@@ -165,9 +165,12 @@ def ai_text(data):
     }
     if mode in TASKS:
         prompt = TASKS[mode] + "\n\n" + text
+    elif mode == "translate":
+        lang=str(data.get("lang",""))[:30]
+        prompt=("Translate each string in this JSON array into language code "+lang+". Keep brand names, numbers and emojis. Return ONLY a JSON array of strings, same length and order:\n\n"+text)
     elif mode not in ("paraphrase", "summarize"):
         raise ValueError("Unknown AI mode.")
-    if mode in TASKS:
+    if mode in TASKS or mode=="translate":
         pass
     elif mode == "paraphrase":
         prompt = ("Rewrite the following text in fresh, natural words keeping the same meaning. "
@@ -185,7 +188,7 @@ def ai_text(data):
     for model in models:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         req = urllib.request.Request(url, data=json.dumps(
-            {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"maxOutputTokens": 2048, "temperature": 0.7}}).encode(),
+            {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"maxOutputTokens": 8192, "temperature": 0.7}}).encode(),
             headers={"Content-Type": "application/json", "x-goog-api-key": key})
         try:
             with urllib.request.urlopen(req, timeout=25) as resp:
