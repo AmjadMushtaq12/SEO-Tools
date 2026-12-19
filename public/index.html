@@ -178,9 +178,19 @@
    if(d[t]) el.textContent=d[t];
   });
  }
- sel.addEventListener('change',function(){apply(sel.value);});
+ sel.addEventListener('change',function(){
+   var code=sel.value; localStorage.setItem('tbl_lang',code);
+   var gt=(code==='zh')?'zh-CN':code;
+   document.cookie='googtrans=/en/'+gt+';path=/';
+   document.cookie='googtrans=/en/'+gt+';path=/;domain='+location.hostname;
+   location.reload();
+ });
  apply(localStorage.getItem('tbl_lang')||'en');
 })();
 </script>
+<div id="google_translate_element" style="display:none"></div>
+<style>.goog-te-banner-frame,.skiptranslate{display:none!important}body{top:0!important}</style>
+<script>function googleTranslateElementInit(){new google.translate.TranslateElement({pageLanguage:'en',includedLanguages:'en,ru,es,ja,it,fr,pt,de,zh-CN,ar,id,tr,ko,fi,vi,nl,pl,no,cs,sv,ro,da',autoDisplay:false},'google_translate_element');}</script>
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </body>
 </html>
