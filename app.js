@@ -60,6 +60,8 @@ const codeResult = (code, warnings, download) => ({
 const T = (k, label, ph = "", extra = {}) => ({k, label, type: "text", ph, ...extra});
 const TA = (k, label, ph = "", extra = {}) => ({k, label, type: "textarea", ph, ...extra});
 const SEL = (k, label, options, extra = {}) => ({k, label, type: "select", options, ...extra});
+const S = (k, label, options) => ({k, label, type: "select", options});
+const textResult = text => ({html: "<pre>"+String(text).replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</pre>", text: String(text), raw:{result:String(text)}});
 const CHK = (k, label) => ({k, label, type: "checkbox"});
 const URLF = (k, label, ph = "https://example.com") => ({k, label, type: "url", ph});
 
