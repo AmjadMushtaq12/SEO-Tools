@@ -95,7 +95,7 @@ def ai_design(data):
         "generationConfig": {"temperature": 0.9, "maxOutputTokens": 200,
                              "responseMimeType": "application/json"}}).encode()
     models = [os.environ.get("GEMINI_MODEL", ""), "gemini-3.5-flash-lite",
-              "gemini-2.0-flash", "gemini-flash-latest"]
+              "gemini-3.1-flash-lite", "gemini-3.8-flash"]
     result = None
     last_exc = None
     for model in [m for m in models if m]:
@@ -109,22 +109,23 @@ def ai_design(data):
             break
         except urllib.error.HTTPError as e:
             last_exc = e
-            if e.code == 429:
-                raise ValueError("AI free limit reached for now. Try again later.")
-            if e.code not in (404, 400, 503, 500):
+            if e.code not in (404, 400, 429, 503, 500):
                 detail = ""
                 try:
                     detail = json.loads(e.read())["error"]["message"][:160]
                 except Exception:
                     pass
                 raise ValueError(f"AI error (Gemini {e.code}): {detail}")
+        except Exception:
+            last_exc = None
+            continue
     if result is None:
         detail = ""
         try:
             detail = json.loads(last_exc.read())["error"]["message"][:160]
         except Exception:
             pass
-        raise ValueError(f"AI error (Gemini {last_exc.code}): {detail}")
+        raise ValueError("AI is busy right now. Please try again in a minute.")
     try:
         design = json.loads("".join(str(p.get("text","")) for p in result["candidates"][0]["content"]["parts"]))
     except urllib.error.HTTPError as e:
@@ -182,62 +183,93 @@ def ai_text(data):
     models = []
     env_model = (os.environ.get("GEMINI_MODEL") or "").strip()
     if env_model: models.append(env_model)
-    for m in ("gemini-3.5-flash-lite", "gemini-2.0-flash", "gemini-flash-latest"):
+    # Current free-tier models (checked Dec 2026). gemini-2.0-flash is
+    # retired; do not use it. Fall through models on 503/429/timeout so
+    # one busy model does not fail the tool for the user.
+    for m in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite",
+              "gemini-3.8-flash", "gemini-3.6-flash"):
         if m not in models: models.append(m)
+    max_tokens = 2048 if mode in ("paraphrase", "summarize", "grammar") else 4096
+    deadline = time.time() + 50  # stay inside Vercel 60s
     last = ""
+    attempt = 0
     for model in models:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        req = urllib.request.Request(url, data=json.dumps(
-            {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"maxOutputTokens": 8192, "temperature": 0.7, "thinkingConfig": {"thinkingBudget": 0}}}).encode(),
-            headers={"Content-Type": "application/json", "x-goog-api-key": key})
-        try:
-            with urllib.request.urlopen(req, timeout=25) as resp:
-                payload = json.loads(resp.read().decode())
-            cand = (payload.get("candidates") or [{}])[0]
-            parts = ((cand.get("content") or {}).get("parts") or [])
-            out = "".join(str(p.get("text", "")) for p in parts).strip()
-            # If the model stopped at the token limit mid-sentence, ask it
-            # to continue (up to 2 times) instead of returning a cut result.
-            for _ in range(2):
-                if cand.get("finishReason") != "MAX_TOKENS" or not out:
-                    break
-                cont_req = urllib.request.Request(url, data=json.dumps(
-                    {"contents": [{"parts": [{"text":
-                        prompt + "\n\nContinue exactly where this text "
-                        "stopped, finishing the sentence. Return only the "
-                        "continuation:\n\n" + out[-1500:]}]}],
-                     "generationConfig": {"maxOutputTokens": 4096,
-                                          "temperature": 0.7}}).encode(),
-                    headers={"Content-Type": "application/json",
-                             "x-goog-api-key": key})
-                with urllib.request.urlopen(cont_req, timeout=25) as resp2:
-                    payload2 = json.loads(resp2.read().decode())
-                cand = (payload2.get("candidates") or [{}])[0]
-                more = "".join(str(p.get("text", "")) for p in
-                               ((cand.get("content") or {}).get("parts") or []))
-                if not more.strip():
-                    break
-                out = (out + more).strip()
-            if out:
-                # Never hand back a result cut mid-sentence: trim to the
-                # last complete sentence if it still ends abruptly.
-                if mode in ("paraphrase", "summarize") and out[-1] not in ".!?…\"')":
-                    cut = max(out.rfind(". "), out.rfind("! "), out.rfind("? "))
-                    if cut > len(out) * 0.4:
-                        out = out[:cut + 1]
-                return {"result": out, "mode": mode}
-            last = "AI returned empty text."
-        except urllib.error.HTTPError as exc:
-            detail = ""
-            try: detail = json.loads(exc.read().decode())["error"]["message"][:200]
-            except Exception: pass
-            if exc.code == 429:
-                raise ValueError("Free AI limit reached for now. Try again later.")
-            last = f"AI error (Gemini {exc.code}): {detail}"
-            if exc.code not in (400, 404, 500, 503): break
-        except Exception as exc:
-            last = f"AI request failed: {exc}"
-    raise ValueError(last or "AI request failed. Try again.")
+        for retry in range(2):
+            if time.time() > deadline - 5:
+                break
+            attempt += 1
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            gen = {"maxOutputTokens": max_tokens, "temperature": 0.7,
+                   "thinkingConfig": {"thinkingBudget": 0}}
+            if retry == 1 and last.startswith("badconfig"):
+                gen.pop("thinkingConfig", None)
+            req = urllib.request.Request(url, data=json.dumps(
+                {"contents": [{"parts": [{"text": prompt}]}],
+                 "generationConfig": gen}).encode(),
+                headers={"Content-Type": "application/json",
+                         "x-goog-api-key": key})
+            try:
+                timeout = max(8, min(18, int(deadline - time.time())))
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    payload = json.loads(resp.read().decode())
+                cand = (payload.get("candidates") or [{}])[0]
+                parts = ((cand.get("content") or {}).get("parts") or [])
+                out = "".join(str(p.get("text", "")) for p in parts).strip()
+                for _ in range(2):
+                    if cand.get("finishReason") != "MAX_TOKENS" or not out:
+                        break
+                    if time.time() > deadline - 8:
+                        break
+                    cont_req = urllib.request.Request(url, data=json.dumps(
+                        {"contents": [{"parts": [{"text":
+                            prompt + "\n\nContinue exactly where this text "
+                            "stopped, finishing the sentence. Return only the "
+                            "continuation:\n\n" + out[-1500:]}]}],
+                         "generationConfig": {"maxOutputTokens": 2048,
+                                              "temperature": 0.7,
+                                              "thinkingConfig": {"thinkingBudget": 0}}}).encode(),
+                        headers={"Content-Type": "application/json",
+                                 "x-goog-api-key": key})
+                    try:
+                        with urllib.request.urlopen(cont_req, timeout=15) as resp2:
+                            payload2 = json.loads(resp2.read().decode())
+                    except Exception:
+                        break
+                    cand = (payload2.get("candidates") or [{}])[0]
+                    more = "".join(str(p.get("text", "")) for p in
+                                   ((cand.get("content") or {}).get("parts") or []))
+                    if not more.strip():
+                        break
+                    out = (out + more).strip()
+                if out:
+                    if mode in ("paraphrase", "summarize") and out[-1] not in ".!?…\"')":
+                        cut = max(out.rfind(". "), out.rfind("! "), out.rfind("? "))
+                        if cut > len(out) * 0.4:
+                            out = out[:cut + 1]
+                    return {"result": out, "mode": mode}
+                last = "empty"
+            except urllib.error.HTTPError as exc:
+                detail = ""
+                try: detail = json.loads(exc.read().decode())["error"]["message"][:200]
+                except Exception: pass
+                if exc.code == 400 and "thinking" in detail.lower():
+                    last = "badconfig"
+                    continue  # retry same model without thinkingConfig
+                last = f"http{exc.code}"
+                if exc.code not in (400, 404, 429, 500, 503):
+                    raise ValueError(f"AI error (Gemini {exc.code}): {detail}")
+                break  # next model
+            except Exception:
+                last = "timeout"
+                break  # next model
+            # brief backoff before retrying same model (empty/badconfig)
+            time.sleep(1)
+        if time.time() > deadline - 5:
+            break
+        time.sleep(1)  # backoff between models on 503/429/timeout
+    if last == "http429":
+        raise ValueError("Free AI limit reached for now. Please try again in a few minutes.")
+    raise ValueError("AI is busy right now (high demand). Please try again in a minute.")
 
 def page_speed(data):
     """Real Google PageSpeed Insights. Key server-side only; honest error if absent."""
