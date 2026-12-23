@@ -3199,6 +3199,7 @@ let recent = store.get("seo_recent", []);
 
 function toast(message) {
   const el = $("#toast");
+  if (!el) return;
   el.textContent = message;
   el.classList.add("show");
   setTimeout(() => el.classList.remove("show"), 1800);
@@ -3210,9 +3211,9 @@ function applyTheme() {
      window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.body.classList.toggle("dark", dark);
   document.body.classList.toggle("light", !dark);
-  $("#themeBtn").textContent = dark ? "☀️" : "🌙";
+  const tb = $("#themeBtn"); if (tb) tb.textContent = dark ? "☀️" : "🌙";
 }
-$("#themeBtn").addEventListener("click", () => {
+const _themeBtn = $("#themeBtn"); if (_themeBtn) _themeBtn.addEventListener("click", () => {
   const dark = !document.body.classList.contains("dark");
   store.set("seo_theme", dark ? "dark" : "light");
   applyTheme();
@@ -3220,6 +3221,7 @@ $("#themeBtn").addEventListener("click", () => {
 
 const categories = ["All", "★ Favorites", ...CATEGORY_REGISTRY.map(c => c.id)];
 function renderNav() {
+  if (!$("#catNav")) return;
   $("#catNav").innerHTML = categories.map(c =>
     `<button type="button" class="${c === activeCat ? "active" : ""}"
        data-cat="${esc(c)}">${esc(catLabel(c))}</button>`).join("");
@@ -3233,6 +3235,7 @@ function renderNav() {
 }
 
 function renderGrid() {
+  if (!$("#search") || !$("#grid")) return;
   const q = ($("#search").value || "").toLowerCase();
   const filtering = q || activeCat !== "All";
   const seo = document.querySelector("#home .seo-content");
@@ -3298,8 +3301,8 @@ function setMeta(title, desc, path) {
 
 function showHome() {
   current = null;
-  $("#toolView").hidden = true;
-  $("#home").hidden = false;
+  if ($("#toolView")) $("#toolView").hidden = true;
+  if ($("#home")) $("#home").hidden = false;
   setMeta(VISIBLE_TOOLS.length + " Free Online Tools — SEO, PDF, Image & Design | TinyBeeLab",
     VISIBLE_TOOLS.length + " free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid();
@@ -3473,6 +3476,8 @@ const CAT_USES = {
   "Technical": "Use it to keep search engines able to crawl, index and trust your website, and to catch technical problems early."
 };
 function renderToolInfo(t) {
+  if (!$("#toolInfo")) return;
+  if (!$("#toolInfo")) return;
   const related = VISIBLE_TOOLS.filter(x => x.cat === t.cat && x.id !== t.id).slice(0, 4);
   const hasFile = (t.fields || []).some(f => f.type === "file");
   const step1 = hasFile
@@ -3828,7 +3833,7 @@ function openTool(id) {
   lastResult = null;
   recent = [id, ...recent.filter(r => r !== id)].slice(0, 6);
   store.set("seo_recent", recent);
-  $("#home").hidden = true;
+  if ($("#home")) $("#home").hidden = true;
   $("#toolView").hidden = false;
   $("#toolTitle").textContent = current.icon + " " + current.name;
   $("#toolDesc").textContent = current.desc;
@@ -3919,15 +3924,15 @@ function downloadFile(name, blob) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-$("#runBtn").addEventListener("click", runCurrent);
-$("#search").addEventListener("input", renderGrid);
-$("#sampleBtn").addEventListener("click", () => {
+if ($("#runBtn")) if ($("#runBtn")) $("#runBtn").addEventListener("click", runCurrent);
+if ($("#search")) if ($("#search")) $("#search").addEventListener("input", renderGrid);
+if ($("#sampleBtn")) if ($("#sampleBtn")) $("#sampleBtn").addEventListener("click", () => {
   if (current && current.sample) { renderFields({...current.sample});
     if (current.id === "word-counter") setupWordCounter(false);
     else if (LIVE_TOOLS.has(current.id)) runCurrent();
     toast("Example loaded"); }
 });
-$("#clearBtn").addEventListener("click", () => {
+if ($("#clearBtn")) if ($("#clearBtn")) $("#clearBtn").addEventListener("click", () => {
   renderFields({});
   if (current && current.id === "word-counter") {
     store.set("seo_wordcounter_draft", ""); setupWordCounter(false);
@@ -3936,18 +3941,18 @@ $("#clearBtn").addEventListener("click", () => {
   lastResult = null;
   $("#copyBtn").hidden = $("#downloadBtn").hidden = $("#exportBtn").hidden = true;
 });
-$("#copyBtn").addEventListener("click", async () => {
+if ($("#copyBtn")) if ($("#copyBtn")) $("#copyBtn").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(lastResult.text);
     toast("Copied ✓");
   } catch (e) { toast("Copy failed — select the text manually"); }
 });
-$("#downloadBtn").addEventListener("click", () => {
+if ($("#downloadBtn")) if ($("#downloadBtn")) $("#downloadBtn").addEventListener("click", () => {
   const d = lastResult.download;
   downloadFile(d.name, d.blob || new Blob([d.content],
     {type: d.type || "text/plain"}));
 });
-$("#exportBtn").addEventListener("click", () => {
+if ($("#exportBtn")) if ($("#exportBtn")) $("#exportBtn").addEventListener("click", () => {
   downloadFile(current.id + "-result.json", new Blob(
     [JSON.stringify(lastResult.raw, null, 2)], {type: "application/json"}));
 });
@@ -4001,17 +4006,27 @@ function setupSearchSuggest() {
 function route() {
   const legacy = location.hash.match(/^#\/tool\/([\w-]+)/);
   const qTool = new URLSearchParams(location.search).get("tool");
+  const cat = location.hash.match(/^#\/category\/(.+)$/);
+  const homeHash = location.hash === "#/" || location.hash === "#";
+  // Landing page /tools/<id>/ with embedded tool mount: open it directly, no extra click.
+  const landing = location.pathname.match(/^\/tools\/([\w-]+)\/?$/);
+  if (landing && document.querySelector("#toolView[data-tool]")) {
+    showLoadBar(); openTool(landing[1]);
+    if (current) { activeCat = current.cat; syncCatPills(); }
+    setTimeout(hideLoadBar, 450); return;
+  }
+  // "← All tools" (#/) and footer category links must win over a stale ?tool= in the URL.
+  if (homeHash || cat) {
+    if (qTool) history.replaceState(null, "", "/" + location.hash);
+    activeCat = cat ? decodeURIComponent(cat[1]) : "All";
+    syncCatPills(); showHome(); window.scrollTo(0, 0); return;
+  }
   if (legacy && !qTool) { history.replaceState(null, "", "/tools/" + legacy[1] + "/"); location.replace("/tools/" + legacy[1] + "/"); return; }
   if (qTool) { showLoadBar(); openTool(qTool); if (current) { activeCat = current.cat; syncCatPills(); } return; }
   showLoadBar();
   setTimeout(hideLoadBar, 450);
-  const match = location.hash.match(/^#\/tool\/([\w-]+)/);
-  const cat = location.hash.match(/^#\/category\/(.+)$/);
-  if (match) { openTool(match[1]); if (current) { activeCat = current.cat; syncCatPills(); } }
-  else {
-    activeCat = cat ? decodeURIComponent(cat[1]) : "All";
-    syncCatPills(); showHome();
-  }
+  activeCat = "All";
+  syncCatPills(); showHome();
 }
 window.addEventListener("hashchange", route);
 setupSearchSuggest();
@@ -4021,7 +4036,7 @@ route();
 if ("serviceWorker" in navigator &&
     (location.protocol === "https:" || location.hostname === "localhost" ||
      location.hostname === "127.0.0.1")) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
 }
 /* ===== Accounts (saved in this browser) ===== */
 let authMode = "signup";
