@@ -126,7 +126,7 @@ def ai_design(data):
             pass
         raise ValueError(f"AI error (Gemini {last_exc.code}): {detail}")
     try:
-        design = json.loads(result["candidates"][0]["content"]["parts"][0]["text"])
+        design = json.loads("".join(str(p.get("text","")) for p in result["candidates"][0]["content"]["parts"]))
     except urllib.error.HTTPError as e:
         if e.code == 429:
             raise ValueError("AI free limit reached for now. Try again later.")
@@ -188,13 +188,44 @@ def ai_text(data):
     for model in models:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
         req = urllib.request.Request(url, data=json.dumps(
-            {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"maxOutputTokens": 8192, "temperature": 0.7}}).encode(),
+            {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"maxOutputTokens": 8192, "temperature": 0.7, "thinkingConfig": {"thinkingBudget": 0}}}).encode(),
             headers={"Content-Type": "application/json", "x-goog-api-key": key})
         try:
             with urllib.request.urlopen(req, timeout=25) as resp:
                 payload = json.loads(resp.read().decode())
-            out = payload["candidates"][0]["content"]["parts"][0]["text"].strip()
-            if out: return {"result": out, "mode": mode}
+            cand = (payload.get("candidates") or [{}])[0]
+            parts = ((cand.get("content") or {}).get("parts") or [])
+            out = "".join(str(p.get("text", "")) for p in parts).strip()
+            # If the model stopped at the token limit mid-sentence, ask it
+            # to continue (up to 2 times) instead of returning a cut result.
+            for _ in range(2):
+                if cand.get("finishReason") != "MAX_TOKENS" or not out:
+                    break
+                cont_req = urllib.request.Request(url, data=json.dumps(
+                    {"contents": [{"parts": [{"text":
+                        prompt + "\n\nContinue exactly where this text "
+                        "stopped, finishing the sentence. Return only the "
+                        "continuation:\n\n" + out[-1500:]}]}],
+                     "generationConfig": {"maxOutputTokens": 4096,
+                                          "temperature": 0.7}}).encode(),
+                    headers={"Content-Type": "application/json",
+                             "x-goog-api-key": key})
+                with urllib.request.urlopen(cont_req, timeout=25) as resp2:
+                    payload2 = json.loads(resp2.read().decode())
+                cand = (payload2.get("candidates") or [{}])[0]
+                more = "".join(str(p.get("text", "")) for p in
+                               ((cand.get("content") or {}).get("parts") or []))
+                if not more.strip():
+                    break
+                out = (out + more).strip()
+            if out:
+                # Never hand back a result cut mid-sentence: trim to the
+                # last complete sentence if it still ends abruptly.
+                if mode in ("paraphrase", "summarize") and out[-1] not in ".!?…\"')":
+                    cut = max(out.rfind(". "), out.rfind("! "), out.rfind("? "))
+                    if cut > len(out) * 0.4:
+                        out = out[:cut + 1]
+                return {"result": out, "mode": mode}
             last = "AI returned empty text."
         except urllib.error.HTTPError as exc:
             detail = ""
@@ -301,7 +332,7 @@ def ai_image(data):
           f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
           data=payload,headers={"Content-Type":"application/json","x-goog-api-key":key})
         try:
-            with urllib.request.urlopen(req,timeout=50) as resp:
+            with urllib.request.urlopen(req,timeout=25) as resp:
                 result=json.loads(resp.read())
             for part in result["candidates"][0]["content"]["parts"]:
                 inline=part.get("inlineData") or part.get("inline_data")
@@ -321,19 +352,19 @@ def ai_image(data):
     import base64, time
     from urllib.parse import quote
     img_prompt=quote(prompt[:400])
-    for attempt in range(3):
+    for attempt in range(2):
         try:
             req=urllib.request.Request(
               f"https://image.pollinations.ai/prompt/{img_prompt}?width=1024&height=1024&nologo=true&seed={attempt}",
               headers={"User-Agent":"TinyBeeLab/1.0"})
-            with urllib.request.urlopen(req,timeout=50) as resp:
+            with urllib.request.urlopen(req,timeout=20) as resp:
                 data=resp.read(); ctype=resp.headers.get_content_type()
             if ctype.startswith("image/") and len(data)>5000:
                 return {"image":"data:"+ctype+";base64,"+base64.b64encode(data).decode()}
         except Exception:
             pass
-        time.sleep(4)
-    raise ValueError("Free AI image limit reached for now. Try again in a minute.")
+        time.sleep(1)
+    raise ValueError("Free AI image limit reached for now. Wait about 60 seconds, then try again — or use the text design below.")
 
 def traffic_checker(data):
     """Similarweb traffic via RapidAPI /domain/overview. Key server-side only."""
