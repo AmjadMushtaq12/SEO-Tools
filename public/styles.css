@@ -666,7 +666,7 @@ main{max-width:1200px;margin:0 auto;padding:0 16px}
 .plag-actions{display:flex;gap:10px;flex-wrap:wrap}.plag-btn{background:linear-gradient(135deg,#F4B938,#D99B19);color:#202936;font-weight:800;border:0;border-radius:12px;padding:14px 26px;font-size:16px;cursor:pointer}
 @media(max-width:640px){.plag-btn{width:100%}}
 
-/* Audit fixes v7.9.0: header fit, contrast, ai result, palette */
+/* Audit fixes v7.9.1: header fit, contrast, ai result, palette */
 .topbar{overflow-x:visible!important;gap:12px;padding-left:18px;padding-right:18px}
 .topbar .brand{flex:0 0 auto}
 .topbar nav[aria-label="Main"]{min-width:0;overflow-x:auto;scrollbar-width:none;gap:14px!important}
@@ -693,3 +693,11 @@ main{max-width:1200px;margin:0 auto;padding:0 16px}
 .ai-row{display:flex;gap:10px}.ai-row input{flex:1;min-width:0}
 @media(max-width:640px){.ai-row{flex-wrap:wrap}.ai-row input{flex:1 1 100%}}
 .result img{max-height:72vh;object-fit:contain}
+
+/* v7.9.1 landing H1 contrast: tool/category hero is light, so H1 must be dark navy (was pale yellow gradient on cream) */
+.hero.tool-hero{background:linear-gradient(145deg,#FFF6DE,#EAF4FF)!important;color:#151D38;border:1px solid var(--line);border-radius:22px;padding:34px 22px 28px}
+.hero.tool-hero h1{background:none!important;-webkit-background-clip:initial!important;background-clip:initial!important;-webkit-text-fill-color:#151D38!important;color:#151D38!important}
+.hero.tool-hero p{color:#33415e!important}
+body.dark .hero.tool-hero{background:linear-gradient(145deg,#1A2447,#111A33)!important;color:#fff}
+body.dark .hero.tool-hero h1{-webkit-text-fill-color:#fff!important;color:#fff!important}
+body.dark .hero.tool-hero p{color:#B9C6E4!important}

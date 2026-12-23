@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v7.9.0 — 209 visible tools.
+/* SEO Tools frontend v7.9.1 — 209 visible tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -3003,15 +3003,19 @@ const TOOLS = [
   const housing28=Math.max(0,income*0.28-taxIns);
   const total36=Math.max(0,income*0.36-debts-taxIns);
   const budget=Math.min(housing28,total36);
-  const r=+v.rate/1200,n=+v.years*12;
+  const ratePct = v.rate === "" || v.rate == null ? 5.9 : +v.rate;
+  const yearsN = v.years === "" || v.years == null ? 25 : +v.years;
+  const r=ratePct/1200,n=yearsN*12;
   if(!(n>0)||isNaN(r)||r<0) throw new Error("Check rate and years.");
   const loan=r===0?budget*n:budget*(Math.pow(1+r,n)-1)/(r*Math.pow(1+r,n));
   return textResult(
    `28% housing guide: ${fmtMoney(v,housing28)}/mo for mortgage payment\n`+
    `36% total-debt guide: ${fmtMoney(v,total36)}/mo after debts\n`+
    `Safe monthly payment used (lower of the two): ${fmtMoney(v,budget)}\n`+
-   `Estimated loan: ${fmtMoney(v,loan)}\nEstimated price: ${fmtMoney(v,loan+(+v.down||0))}\n`+
-   `Estimate only, not lender approval. Add tax/insurance above if you know them.`);}},
+   `Estimated loan you can afford: ${fmtMoney(v,loan)}\n`+
+   `Estimated affordable home price: ${fmtMoney(v,loan+(+v.down||0))} `+
+   `(loan + down payment ${fmtMoney(v,+v.down||0)}, at ${ratePct}% for ${yearsN} years)\n`+
+   `Estimate only, not lender approval. Tax/insurance field above is already subtracted from the payment budget.`);}},
 
 {id: "savings-calculator", icon: "🐷", name: "Savings Calculator", cat: "Calculators",
  desc: "Project savings with monthly contributions. Projection, not guarantee.",
@@ -3335,8 +3339,10 @@ const LIVE_TOOLS = new Set([
   "keyword-intent-classifier", "facebook-cover-maker", "youtube-banner-maker", "twitch-banner-maker", "linkedin-banner-maker", "facebook-event-cover-maker", "soundcloud-banner-maker", "twitter-header-maker", "pinterest-board-cover-maker", "zoom-background-maker", "etsy-banner-maker", "tumblr-banner-maker", "instagram-post-maker", "instagram-story-maker", "facebook-post-maker", "facebook-story-maker", "facebook-ad-maker", "twitter-post-maker", "linkedin-post-maker", "pinterest-pin-maker", "tiktok-video-cover-maker", "instagram-reel-cover-maker", "youtube-shorts-cover-maker", "youtube-thumbnail-maker", "whatsapp-story-maker", "snapchat-design-maker", "facebook-profile-picture-maker", "instagram-profile-picture-maker", "linkedin-profile-picture-maker", "pinterest-profile-picture-maker", "soundcloud-profile-picture-maker", "tumblr-profile-picture-maker", "twitch-profile-picture-maker", "youtube-channel-icon-maker"
 ]);
 let liveTimer = null;
+let liveSeq = 0;
 function scheduleLiveRun() {
   if (!current || !LIVE_TOOLS.has(current.id)) return;
+  const seq = ++liveSeq;
   clearTimeout(liveTimer);
   liveTimer = setTimeout(async () => {
     const values = collectValues();
@@ -3344,17 +3350,26 @@ function scheduleLiveRun() {
       typeof v === "string" ? v.trim() : v);
     if (!hasInput) { $("#result").innerHTML = ""; return; }
     try {
-      lastResult = await current.run(values);
+      const res = await current.run(values);
+      if (seq !== liveSeq) return; /* a newer keystroke already queued */
+      /* If fields changed while running, recompute with latest values
+         instead of showing a stale result for the previous input. */
+      const nowVals = collectValues();
+      if (JSON.stringify(nowVals) !== JSON.stringify(values)) {
+        scheduleLiveRun(); return;
+      }
+      lastResult = res;
       $("#result").innerHTML = lastResult.html;
       $("#copyBtn").hidden = !lastResult.text;
       $("#downloadBtn").hidden = !lastResult.download;
       $("#exportBtn").hidden = !lastResult.raw || !!lastResult.download;
     } catch (e) {
+      if (seq !== liveSeq) return;
       /* incomplete input while typing: stay quiet, no error, no spinner */
       $("#result").innerHTML =
         '<p class="muted">Keep typing — results appear here instantly.</p>';
     }
-  }, 250);
+  }, 120);
 }
 
 function renderFields(values = {}) {
@@ -3378,6 +3393,8 @@ function renderFields(values = {}) {
     });
     el.addEventListener("input", scheduleLiveRun);
     el.addEventListener("change", scheduleLiveRun);
+    el.addEventListener("keyup", scheduleLiveRun);
+    el.addEventListener("paste", () => setTimeout(scheduleLiveRun, 0));
     if (current.fields.some(x => x.showIf && x.showIf.k === f.k))
       el.addEventListener("change", () => renderFields(collectValues()));
     el.addEventListener("keydown", event => {
@@ -3386,6 +3403,16 @@ function renderFields(values = {}) {
   });
 }
 
+
+/* Delegated backup: any field edit inside #fields recomputes live,
+   even if the field node was re-rendered (last-field stale fix). */
+if (typeof document !== "undefined" && document.addEventListener) {
+  ["input", "change", "keyup"].forEach(ev =>
+    document.addEventListener(ev, e => {
+      if (e.target && e.target.closest && e.target.closest("#fields"))
+        scheduleLiveRun();
+    }));
+}
 
 /* Uses / how-to / FAQ shown under every tool */
 const CAT_USES = {
