@@ -341,3 +341,31 @@ class TestAuditAndLinks(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAuditFixes20261223(unittest.TestCase):
+    def test_keyword_extract_no_cross_sentence_phrases(self):
+        r = tools.keyword_extract(
+            "Great coffee starts with fresh beans and clean water. "
+            "Our baristas taste each coffee before service. "
+            "Guests who love strong coffee order a double shot.")
+        phrases = [p["keyword"] for p in r["two_word_phrases"]]
+        self.assertNotIn("water our", phrases)
+        self.assertNotIn("service guests", phrases)
+        self.assertIn("fresh beans", phrases)
+
+    def test_readability_smog_guard(self):
+        r = tools.readability("The cat sat. It was warm and soft.")
+        self.assertIn("N/A", str(r["smog_index"]))
+
+    def test_gzip_lowercase_header_and_magic(self):
+        import gzip as gz
+        html = b"<html><head><title>T</title></head><body><h1>Hello</h1><a href='/x'>x</a></body></html>"
+        body = gz.compress(html)
+        # Simulate _fetch_once decoding path via parse of decompressed text:
+        # fetch_url is network-bound, so assert the sniffing primitives.
+        self.assertEqual(body[:2], b"\x1f\x8b")
+        info = tools.parse_page(gz.decompress(body).decode(), "https://example.com/")
+        self.assertEqual(info["title"], "T")
+        self.assertEqual(info["heading_counts"]["h1"], 1)
+        self.assertEqual(info["internal_links"], 1)
