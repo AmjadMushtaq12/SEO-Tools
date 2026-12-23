@@ -227,10 +227,19 @@
    "testStatus": "automated-sample-or-browser"
   },
   {
+   "name": "Robots.txt & Sitemap Tester",
+   "category": "Technical",
+   "url": "/tools/robots-tester/",
+   "description": "Fetch a site's robots.txt and sitemap.xml, test if a path is crawlable.",
+   "status": "functional",
+   "processing": "server",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
    "name": "Keyword Ideas Generator",
    "category": "Keywords",
    "url": "/tools/long-tail-keywords/",
-   "description": "Generate long-tail keyword ideas from a seed keyword using questions, modifiers and intent words.",
+   "description": "Generate keyword ideas (ideas only, no search-volume data) from a seed keyword, audience and place.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -239,7 +248,7 @@
    "name": "Text Summarizer",
    "category": "Content",
    "url": "/tools/text-summarizer/",
-   "description": "Summarize long text into its most important sentences, instantly in your browser.",
+   "description": "Summarize long text with real AI (Gemini) into clear key sentences.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -248,7 +257,7 @@
    "name": "Paraphrasing Tool",
    "category": "Content",
    "url": "/tools/paraphrasing-tool/",
-   "description": "Rewrite sentences with simpler synonyms to say the same thing in fresh words.",
+   "description": "Rewrite text in fresh, natural words with real AI (Gemini), same meaning.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -437,7 +446,7 @@
    "name": "Percentage Calculator",
    "category": "Calculators",
    "url": "/tools/percentage-calculator/",
-   "description": "Work out percentages, percentage increase and decrease in one place.",
+   "description": "Percentage change between two values, plus X% of Y.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -446,7 +455,7 @@
    "name": "BMI Calculator",
    "category": "Calculators",
    "url": "/tools/bmi-calculator/",
-   "description": "Calculate Body Mass Index from height and weight, with a health category.",
+   "description": "Calculate Body Mass Index (metric or imperial), with healthy weight range.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -671,7 +680,7 @@
    "name": "Tip Calculator",
    "category": "Calculators",
    "url": "/tools/tip-calculator/",
-   "description": "Split a restaurant bill with tip between any number of people.",
+   "description": "Split a restaurant bill with tip (preset or custom %) between people.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -734,7 +743,7 @@
    "name": "Color Palette Generator",
    "category": "Images",
    "url": "/tools/color-palette-generator/",
-   "description": "Generate beautiful color palettes with HEX codes for websites and designs.",
+   "description": "Generate color palettes by mood with HEX codes. Tap a color to copy it.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -770,7 +779,7 @@
    "name": "Page Speed Checker",
    "category": "Analysis",
    "url": "/tools/page-speed-checker/",
-   "description": "Estimate page speed from response time and page size, with improvement tips.",
+   "description": "Real Google PageSpeed scores (Performance, Accessibility, Best Practices, SEO) and Core Web Vitals for any website.",
    "status": "functional",
    "processing": "server",
    "testStatus": "automated-sample-or-browser"
@@ -947,6 +956,15 @@
    "testStatus": "automated-sample-or-browser"
   },
   {
+   "name": "Plagiarism Checker",
+   "category": "Content",
+   "url": "/tools/plagiarism-checker/",
+   "description": "Real plagiarism check powered by Winston AI: detailed report with score, unique %, matched sources and sentence analysis. Free limit 100 words, minimum 100 characters.",
+   "status": "functional",
+   "processing": "browser",
+   "testStatus": "automated-sample-or-browser"
+  },
+  {
    "name": "Image to Text Converter (OCR)",
    "category": "Images",
    "url": "/tools/image-to-text/",
@@ -959,7 +977,7 @@
    "name": "Facebook Cover Maker",
    "category": "Design",
    "url": "/tools/facebook-cover-maker/",
-   "description": "Design a Facebook Cover cover/banner at the exact 1640\u00d7924 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a Facebook Cover design at the exact 1640\u00d7924 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -968,7 +986,7 @@
    "name": "YouTube Banner Maker",
    "category": "Design",
    "url": "/tools/youtube-banner-maker/",
-   "description": "Design a YouTube Banner cover/banner at the exact 2560\u00d71440 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a YouTube Banner design at the exact 2560\u00d71440 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -977,7 +995,7 @@
    "name": "Twitch Banner Maker",
    "category": "Design",
    "url": "/tools/twitch-banner-maker/",
-   "description": "Design a Twitch Banner cover/banner at the exact 1200\u00d7480 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a Twitch Banner design at the exact 1200\u00d7480 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -986,7 +1004,7 @@
    "name": "LinkedIn Banner Maker",
    "category": "Design",
    "url": "/tools/linkedin-banner-maker/",
-   "description": "Design a LinkedIn Banner cover/banner at the exact 1584\u00d7396 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a LinkedIn Banner design at the exact 1584\u00d7396 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -995,7 +1013,7 @@
    "name": "Facebook Event Cover Maker",
    "category": "Design",
    "url": "/tools/facebook-event-cover-maker/",
-   "description": "Design a Facebook Event Cover cover/banner at the exact 1920\u00d71005 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a Facebook Event Cover design at the exact 1920\u00d71005 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1004,7 +1022,7 @@
    "name": "SoundCloud Banner Maker",
    "category": "Design",
    "url": "/tools/soundcloud-banner-maker/",
-   "description": "Design a SoundCloud Banner cover/banner at the exact 2480\u00d7520 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a SoundCloud Banner design at the exact 2480\u00d7520 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1013,7 +1031,7 @@
    "name": "Twitter Header Maker",
    "category": "Design",
    "url": "/tools/twitter-header-maker/",
-   "description": "Design a Twitter Header cover/banner at the exact 1500\u00d7500 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a Twitter Header design at the exact 1500\u00d7500 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1022,7 +1040,7 @@
    "name": "Pinterest Board Cover Maker",
    "category": "Design",
    "url": "/tools/pinterest-board-cover-maker/",
-   "description": "Design a Pinterest Board Cover cover/banner at the exact 1000\u00d71000 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a Pinterest Board Cover design at the exact 1000\u00d71000 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1031,7 +1049,7 @@
    "name": "Zoom Background Maker",
    "category": "Design",
    "url": "/tools/zoom-background-maker/",
-   "description": "Design a Zoom Background cover/banner at the exact 1920\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a Zoom Background design at the exact 1920\u00d71080 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1040,7 +1058,7 @@
    "name": "Etsy Banner Maker",
    "category": "Design",
    "url": "/tools/etsy-banner-maker/",
-   "description": "Design an Etsy Banner cover/banner at the exact 3360\u00d7840 size. Add your text, pick a style, download PNG free.",
+   "description": "Design an Etsy Banner design at the exact 3360\u00d7840 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1049,7 +1067,7 @@
    "name": "Tumblr Banner Maker",
    "category": "Design",
    "url": "/tools/tumblr-banner-maker/",
-   "description": "Design a Tumblr Banner cover/banner at the exact 3000\u00d71055 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a Tumblr Banner design at the exact 3000\u00d71055 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1058,7 +1076,7 @@
    "name": "Instagram Post Maker",
    "category": "Design",
    "url": "/tools/instagram-post-maker/",
-   "description": "Design a Instagram Post post design at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "description": "Design an Instagram Post design at the exact 1080\u00d71080 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1067,7 +1085,7 @@
    "name": "Instagram Story Maker",
    "category": "Design",
    "url": "/tools/instagram-story-maker/",
-   "description": "Design a Instagram Story post design at the exact 1080\u00d71920 size. Add your text, pick a style, download PNG free.",
+   "description": "Design an Instagram Story design at the exact 1080\u00d71920 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1076,7 +1094,7 @@
    "name": "Facebook Post Maker",
    "category": "Design",
    "url": "/tools/facebook-post-maker/",
-   "description": "Design a Facebook Post post design at the exact 1200\u00d7630 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a Facebook Post design at the exact 1200\u00d7630 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1085,7 +1103,7 @@
    "name": "Facebook Story Maker",
    "category": "Design",
    "url": "/tools/facebook-story-maker/",
-   "description": "Design a Facebook Story post design at the exact 1080\u00d71920 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a Facebook Story design at the exact 1080\u00d71920 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1094,7 +1112,7 @@
    "name": "Facebook Ad Maker",
    "category": "Design",
    "url": "/tools/facebook-ad-maker/",
-   "description": "Design a Facebook Ad post design at the exact 1200\u00d7628 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a Facebook Ad design at the exact 1200\u00d7628 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1103,7 +1121,7 @@
    "name": "Twitter Post Maker",
    "category": "Design",
    "url": "/tools/twitter-post-maker/",
-   "description": "Design a Twitter Post post design at the exact 1600\u00d7900 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a Twitter Post design at the exact 1600\u00d7900 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1112,7 +1130,7 @@
    "name": "LinkedIn Post Maker",
    "category": "Design",
    "url": "/tools/linkedin-post-maker/",
-   "description": "Design a LinkedIn Post post design at the exact 1200\u00d7627 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a LinkedIn Post design at the exact 1200\u00d7627 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1121,7 +1139,7 @@
    "name": "Pinterest Pin Maker",
    "category": "Design",
    "url": "/tools/pinterest-pin-maker/",
-   "description": "Design a Pinterest Pin post design at the exact 1000\u00d71500 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a Pinterest Pin design at the exact 1000\u00d71500 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1130,7 +1148,7 @@
    "name": "TikTok Video Cover Maker",
    "category": "Design",
    "url": "/tools/tiktok-video-cover-maker/",
-   "description": "Design a TikTok Video Cover post design at the exact 1080\u00d71920 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a TikTok Video Cover design at the exact 1080\u00d71920 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1139,7 +1157,7 @@
    "name": "Instagram Reel Cover Maker",
    "category": "Design",
    "url": "/tools/instagram-reel-cover-maker/",
-   "description": "Design a Instagram Reel Cover post design at the exact 1080\u00d71920 size. Add your text, pick a style, download PNG free.",
+   "description": "Design an Instagram Reel Cover design at the exact 1080\u00d71920 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1148,7 +1166,7 @@
    "name": "YouTube Shorts Cover Maker",
    "category": "Design",
    "url": "/tools/youtube-shorts-cover-maker/",
-   "description": "Design a YouTube Shorts Cover post design at the exact 1080\u00d71920 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a YouTube Shorts Cover design at the exact 1080\u00d71920 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1157,7 +1175,7 @@
    "name": "YouTube Thumbnail Maker",
    "category": "Design",
    "url": "/tools/youtube-thumbnail-maker/",
-   "description": "Design a YouTube Thumbnail post design at the exact 1920\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a YouTube Thumbnail design at the exact 1920\u00d71080 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1166,7 +1184,7 @@
    "name": "WhatsApp Story Maker",
    "category": "Design",
    "url": "/tools/whatsapp-story-maker/",
-   "description": "Design a WhatsApp Story post design at the exact 1080\u00d71920 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a WhatsApp Story design at the exact 1080\u00d71920 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1175,7 +1193,7 @@
    "name": "Snapchat Design Maker",
    "category": "Design",
    "url": "/tools/snapchat-design-maker/",
-   "description": "Design a Snapchat Design post design at the exact 1080\u00d71920 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a Snapchat Design design at the exact 1080\u00d71920 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1184,7 +1202,7 @@
    "name": "Facebook Profile Picture Maker",
    "category": "Design",
    "url": "/tools/facebook-profile-picture-maker/",
-   "description": "Design a Facebook Profile Picture profile picture at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a Facebook Profile Picture profile picture design at the exact 1080\u00d71080 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1193,7 +1211,7 @@
    "name": "Instagram Profile Picture Maker",
    "category": "Design",
    "url": "/tools/instagram-profile-picture-maker/",
-   "description": "Design a Instagram Profile Picture profile picture at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "description": "Design an Instagram Profile Picture profile picture design at the exact 1080\u00d71080 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1202,7 +1220,7 @@
    "name": "LinkedIn Profile Picture Maker",
    "category": "Design",
    "url": "/tools/linkedin-profile-picture-maker/",
-   "description": "Design a LinkedIn Profile Picture profile picture at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a LinkedIn Profile Picture profile picture design at the exact 1080\u00d71080 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1211,7 +1229,7 @@
    "name": "Pinterest Profile Picture Maker",
    "category": "Design",
    "url": "/tools/pinterest-profile-picture-maker/",
-   "description": "Design a Pinterest Profile Picture profile picture at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a Pinterest Profile Picture profile picture design at the exact 1080\u00d71080 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1220,7 +1238,7 @@
    "name": "SoundCloud Profile Picture Maker",
    "category": "Design",
    "url": "/tools/soundcloud-profile-picture-maker/",
-   "description": "Design a SoundCloud Profile Picture profile picture at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a SoundCloud Profile Picture profile picture design at the exact 1080\u00d71080 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1229,7 +1247,7 @@
    "name": "Tumblr Profile Picture Maker",
    "category": "Design",
    "url": "/tools/tumblr-profile-picture-maker/",
-   "description": "Design a Tumblr Profile Picture profile picture at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a Tumblr Profile Picture profile picture design at the exact 1080\u00d71080 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1238,7 +1256,7 @@
    "name": "Twitch Profile Picture Maker",
    "category": "Design",
    "url": "/tools/twitch-profile-picture-maker/",
-   "description": "Design a Twitch Profile Picture profile picture at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a Twitch Profile Picture profile picture design at the exact 1080\u00d71080 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
@@ -1247,35 +1265,25 @@
    "name": "YouTube Channel Icon Maker",
    "category": "Design",
    "url": "/tools/youtube-channel-icon-maker/",
-   "description": "Design a YouTube Channel Icon profile picture at the exact 1080\u00d71080 size. Add your text, pick a style, download PNG free.",
+   "description": "Design a YouTube Channel Icon profile picture design at the exact 1080\u00d71080 size. Describe it, AI generates the image, download PNG free.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "automated-sample-or-browser"
   },
   {
-   "name": "Robots.txt & Sitemap Tester",
-   "category": "Technical",
-   "url": "/tools/robots-tester/",
-   "description": "Test robots.txt and sitemap.xml for any website.",
+   "name": "Website Traffic Checker",
+   "category": "Analysis",
+   "url": "/tools/traffic-checker/",
+   "description": "Check estimated monthly visits, bounce rate, traffic sources, top countries and keywords for any website (Similarweb data).",
    "status": "functional",
    "processing": "server",
    "testStatus": "automated-sample-or-browser"
   },
   {
-   "id": "traffic-checker",
-   "name": "Website Traffic Checker",
-   "category": "Analysis",
-   "url": "https://seo-tools-delta-six.vercel.app/tools/traffic-checker/",
-   "description": "Estimated visits, sources, countries and keywords (Similarweb).",
-   "status": "functional",
-   "processing": "server",
-   "test_status": "verified"
-  },
-  {
    "name": "AI Writing Assistant",
    "category": "Content",
    "url": "/tools/ai-writing-assistant/",
-   "description": "Real AI (Gemini) ai writing assistant \u2014 review and edit before use.",
+   "description": "Real AI (Gemini) writing assistant \u2014 review and edit before use.",
    "status": "functional",
    "processing": "server",
    "testStatus": "phase6"
@@ -1284,7 +1292,7 @@
    "name": "AI Email Writer",
    "category": "Content",
    "url": "/tools/ai-email-writer/",
-   "description": "Real AI (Gemini) ai email writer \u2014 review and edit before use.",
+   "description": "Real AI (Gemini) email writer \u2014 review and edit before use.",
    "status": "functional",
    "processing": "server",
    "testStatus": "phase6"
@@ -1293,7 +1301,7 @@
    "name": "AI Text Rewriter",
    "category": "Content",
    "url": "/tools/ai-text-rewriter/",
-   "description": "Real AI (Gemini) ai text rewriter \u2014 review and edit before use.",
+   "description": "Real AI (Gemini) text rewriter \u2014 review and edit before use.",
    "status": "functional",
    "processing": "server",
    "testStatus": "phase6"
@@ -1302,7 +1310,7 @@
    "name": "AI Grammar Checker",
    "category": "Content",
    "url": "/tools/grammar-checker/",
-   "description": "Real AI (Gemini) ai grammar checker \u2014 review and edit before use.",
+   "description": "Real AI (Gemini) grammar checker \u2014 review and edit before use.",
    "status": "functional",
    "processing": "server",
    "testStatus": "phase6"
@@ -1311,7 +1319,7 @@
    "name": "AI Tone Changer",
    "category": "Content",
    "url": "/tools/ai-tone-changer/",
-   "description": "Real AI (Gemini) ai tone changer \u2014 review and edit before use.",
+   "description": "Real AI (Gemini) tone changer \u2014 review and edit before use.",
    "status": "functional",
    "processing": "server",
    "testStatus": "phase6"
@@ -1491,7 +1499,7 @@
    "name": "Keyword Clustering Tool",
    "category": "Keywords",
    "url": "/tools/keyword-clustering/",
-   "description": "Group keywords by shared tokens (documented token-similarity method, not SERP data).",
+   "description": "Group keywords by shared topic words (stemming method, not SERP data).",
    "status": "functional",
    "processing": "browser",
    "testStatus": "phase6"
@@ -1528,15 +1536,6 @@
    "category": "Keywords",
    "url": "/tools/keyword-cannibalization-checker/",
    "description": "Find potential overlap from page titles/URLs you paste (potential, not proof).",
-   "status": "functional",
-   "processing": "browser",
-   "testStatus": "phase6"
-  },
-  {
-   "name": "Keyword Volume & CPC Checker",
-   "category": "Keywords",
-   "url": "/tools/keyword-metrics-checker/",
-   "description": "Verified volume/CPC/difficulty needs an approved data provider \u2014 no fake metrics.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "phase6"
@@ -1806,7 +1805,7 @@
    "name": "Mortgage Affordability Calculator",
    "category": "Calculators",
    "url": "/tools/mortgage-affordability/",
-   "description": "Estimate affordable price from income and debts. Not lender approval.",
+   "description": "Estimate affordable price using the 28% housing and 36% total-debt guides. Not lender approval.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "phase"
@@ -1842,7 +1841,7 @@
    "name": "Gross-to-Net Salary Estimator",
    "category": "Calculators",
    "url": "/tools/gross-to-net-salary/",
-   "description": "Estimate take-home pay with your deduction rate. Official country datasets need verification \u2014 no invented tax rates.",
+   "description": "Estimate take-home pay using your own deduction % from your payslip. No invented tax rates.",
    "status": "functional",
    "processing": "browser",
    "testStatus": "phase"
