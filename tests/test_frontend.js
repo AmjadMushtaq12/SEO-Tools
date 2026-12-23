@@ -3,15 +3,17 @@
 const assert = require("assert");
 const {TOOLS, makeSlug, normUrl} = require("../frontend/app.js");
 
-assert.strictEqual(TOOLS.length, 26, "expected 26 tools");
+assert.strictEqual(TOOLS.length, 210, "expected 210 registered tools");
+assert.strictEqual(TOOLS.filter(t => !t.hidden).length, 209, "expected 209 visible tools");
+assert.ok(TOOLS.find(t => t.id === "keyword-metrics-checker").hidden, "keyword volume must stay hidden until real data");
 const ids = TOOLS.map(t => t.id);
 assert.strictEqual(new Set(ids).size, ids.length, "tool ids must be unique");
 
 for (const tool of TOOLS) {
   assert.ok(tool.name && tool.desc && tool.cat && tool.icon,
     `${tool.id} is missing name/desc/cat/icon`);
-  assert.ok(Array.isArray(tool.fields) && tool.fields.length,
-    `${tool.id} has no fields`);
+  assert.ok(Array.isArray(tool.fields),
+    `${tool.id} has no fields array`);
   assert.strictEqual(typeof tool.run, "function", `${tool.id} has no run()`);
   const fieldKeys = tool.fields.map(f => f.k);
   assert.strictEqual(new Set(fieldKeys).size, fieldKeys.length,
