@@ -62,29 +62,65 @@ const TA = (k, label, ph = "", extra = {}) => ({k, label, type: "textarea", ph, 
 const SEL = (k, label, options, extra = {}) => ({k, label, type: "select", options, ...extra});
 const S = (k, label, options) => ({k, label, type: "select", options});
 const mdHtml = text => {
-  const inline = t => esc(t)
-    .replace(/\$\\rightarrow\$/g, "→").replace(/\\rightarrow/g, "→")
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/__([^_]+)__/g, "<strong>$1</strong>")
-    .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-  const out = []; let list = null;
+  const inline = t => {
+    const codes = [];
+    return esc(t)
+      .replace(/`([^`]+)`/g, (m, c) => "\u0001" + (codes.push(c) - 1) + "\u0001")
+      .replace(/\$\\rightarrow\$/g, "→").replace(/\\rightarrow/g, "→")
+      .replace(/!\[([^\]]*)\]\((https?:[^)\s]+)\)/g,
+        '<img src="$2" alt="$1" loading="lazy" style="max-width:100%">')
+      .replace(/\*\*\*([^*]+)\*\*\*/g, "<strong><em>$1</em></strong>")
+      .replace(/___([^_]+)___/g, "<strong><em>$1</em></strong>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/__([^_]+)__/g, "<strong>$1</strong>")
+      .replace(/~~([^~]+)~~/g, "<del>$1</del>")
+      .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+      .replace(/(^|[^_\w])_([^_\n]+)_/g, "$1<em>$2</em>")
+      .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+      .replace(/\u0001(\d+)\u0001/g, (m, i) => "<code>" + codes[+i] + "</code>");
+  };
+  const out = []; let list = null, fence = null, table = null;
   const closeList = () => { if (list) { out.push("</" + list + ">"); list = null; } };
+  const flushTable = () => {
+    if (!table) return;
+    const rows = table.filter(r => !/^[\s|:-]+$/.test(r));
+    if (rows.length) {
+      const cells = r => r.replace(/^\||\|$/g, "").split("|").map(c => inline(c.trim()));
+      out.push("<table><thead><tr>" + cells(rows[0]).map(c => "<th>" + c + "</th>").join("") +
+        "</tr></thead><tbody>" + rows.slice(1).map(r =>
+          "<tr>" + cells(r).map(c => "<td>" + c + "</td>").join("") + "</tr>").join("") +
+        "</tbody></table>");
+    }
+    table = null;
+  };
   String(text || "").split(/\n/).forEach(raw => {
     const line = raw.trim();
-    const h = line.match(/^(#{1,6})\s+(.*)/);
-    const ul = line.match(/^[-*•]\s+(.*)/);
+    if (fence !== null) {
+      if (/^```/.test(line)) { out.push("<pre>" + esc(fence.join("\n")) + "</pre>"); fence = null; }
+      else fence.push(raw);
+      return;
+    }
+    if (/^```/.test(line)) { closeList(); flushTable(); fence = []; return; }
+    if (/^\|.*\|$/.test(line)) { closeList(); (table = table || []).push(line); return; }
+    flushTable();
+    const h = line.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/);
+    const ul = line.match(/^[-*•]\s+(?:\[[ xX]\]\s+)?(.*)/);
     const ol = line.match(/^\d+[.)]\s+(.*)/);
-    if (h) { closeList(); const n = Math.min(4, h[1].length + 1);
+    const quote = line.match(/^>\s?(.*)/);
+    if (/^([-*_])(?:\s*\1){2,}$/.test(line) || /^={3,}$/.test(line)) {
+      closeList(); out.push("<hr>");
+    } else if (h) { closeList(); const n = Math.min(4, h[1].length + 1);
       out.push(`<h${n}>${inline(h[2])}</h${n}>`); }
+    else if (quote) { closeList();
+      out.push("<blockquote>" + inline(quote[1]) + "</blockquote>"); }
     else if (ul || ol) { const tag = ul ? "ul" : "ol";
       if (list !== tag) { closeList(); out.push("<" + tag + ">"); list = tag; }
       out.push("<li>" + inline((ul || ol)[1]) + "</li>"); }
     else if (!line) closeList();
     else { closeList(); out.push("<p>" + inline(line) + "</p>"); }
   });
-  closeList();
+  if (fence !== null) out.push("<pre>" + esc(fence.join("\n")) + "</pre>");
+  flushTable(); closeList();
   return `<div class="ai-result">${out.join("")}</div>`;
 };
 const aiResult = (text, name) => ({html: mdHtml(text) +
@@ -2100,8 +2136,12 @@ const TOOLS = [
  run: v => {
    if (!(v.text || "").trim()) throw new Error("Enter some Markdown.");
    const inline = s => esc(s)
+     .replace(/\*\*\*([^*]+)\*\*\*/g, "<strong><em>$1</em></strong>")
      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+     .replace(/~~([^~]+)~~/g, "<del>$1</del>")
+     .replace(/`([^`]+)`/g, "<code>$1</code>")
      .replace(/\*([^*]+)\*/g, "<em>$1</em>")
+     .replace(/!\[([^\]]*)\]\((https?:[^)\s]+)\)/g, '<img src="$2" alt="$1">')
      .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>');
    const out = [], lines = v.text.split("\n");
    let inList = false;
@@ -2109,7 +2149,9 @@ const TOOLS = [
      const h = line.match(/^(#{1,6})\s+(.*)/), li = line.match(/^[-*]\s+(.*)/);
      if (li) { if (!inList) { out.push("<ul>"); inList = true; } out.push("<li>" + inline(li[1]) + "</li>"); return; }
      if (inList) { out.push("</ul>"); inList = false; }
-     if (h) out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`);
+     if (/^([-*_])(?:\s*\1){2,}$/.test(line.trim())) out.push("<hr>");
+     else if (/^>\s?/.test(line.trim())) out.push("<blockquote>" + inline(line.trim().replace(/^>\s?/, "")) + "</blockquote>");
+     else if (h) out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`);
      else if (line.trim()) out.push("<p>" + inline(line) + "</p>");
    });
    if (inList) out.push("</ul>");
@@ -2759,7 +2801,9 @@ const TOOLS = [
  desc: "Group keywords by shared topic words (stemming method, not SERP data).",
  fields: [TA("text", "Keywords, one per line")], sample: {text: "seo tools\nfree seo tools\npdf merger\nmerge pdf online"},
  run: v => {
-   const ks = [...new Set(v.text.split("\n").map(x => x.trim()).filter(Boolean))];
+   const seenKw = new Set();
+   const ks = v.text.split("\n").map(x => x.trim()).filter(x =>
+     x && !seenKw.has(x.toLowerCase()) && seenKw.add(x.toLowerCase()));
    if (ks.length < 2) throw new Error("Enter at least 2 keywords, one per line.");
    const stop = new Set("the a an and or of to in for on with how what is are best top free online near me".split(" "));
    const stem = w => w.toLowerCase().replace(/[^a-z0-9]/g, "")
@@ -2776,8 +2820,10 @@ const TOOLS = [
      if (!intentClash && (shared.length >= 2 || (shared.length === 1 && jaccard >= 0.34)))
        parent[find(i)] = find(j);
    }
-   const groups = {};
-   ks.forEach((k, i) => { const r = find(i); (groups[r] = groups[r] || []).push(k); });
+   const groups = {}; const assigned = new Set();
+   ks.forEach((k, i) => { const key = k.toLowerCase();
+     if (assigned.has(key)) return; assigned.add(key);
+     const r = find(i); (groups[r] = groups[r] || []).push(k); });
    const named = Object.values(groups).map(items => {
      const freq = {};
      items.forEach(k => k.toLowerCase().split(/\s+/)

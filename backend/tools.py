@@ -29,7 +29,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 
-VERSION = "7.9.1"
+VERSION = "7.9.2"
 USER_AGENT = "SEOTools/2.0 (website audit bot)"
 MAX_TEXT = 500_000
 STOP = set(

@@ -689,6 +689,7 @@ main{max-width:1200px;margin:0 auto;padding:0 16px}
 .card p{color:var(--muted)}
 .ai-result{line-height:1.65}.ai-result h2,.ai-result h3,.ai-result h4{margin:18px 0 8px}
 .ai-result p{margin:8px 0}.ai-result ul,.ai-result ol{margin:8px 0;padding-left:22px}
+.ai-result hr{border:0;border-top:1px solid var(--line,#ddd);margin:16px 0}.ai-result blockquote{border-left:3px solid var(--honey,#f4b938);margin:10px 0;padding:4px 12px;color:var(--muted)}.ai-result table{border-collapse:collapse;margin:10px 0}.ai-result th,.ai-result td{border:1px solid var(--line,#ddd);padding:6px 10px;text-align:left}
 .ai-panel label{font-weight:700}
 .ai-row{display:flex;gap:10px}.ai-row input{flex:1;min-width:0}
 @media(max-width:640px){.ai-row{flex-wrap:wrap}.ai-row input{flex:1 1 100%}}
