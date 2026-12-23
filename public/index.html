@@ -217,5 +217,12 @@
 <style>.goog-te-banner-frame,.skiptranslate{display:none!important}body{top:0!important}</style>
 <script>function googleTranslateElementInit(){new google.translate.TranslateElement({pageLanguage:'en',includedLanguages:'en,ru,es,ja,it,fr,pt,de,zh-CN,ar,id,tr,ko,fi,vi,nl,pl,no,cs,sv,ro,da',autoDisplay:false},'google_translate_element');}</script>
 <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+<script>
+(function(){
+ function hasData(){return [...document.querySelectorAll('#fields input,#fields textarea,#plagText')].some(e=>e.value&&e.value.trim());}
+ window.addEventListener('beforeunload',function(e){if(hasData()){e.preventDefault();e.returnValue='Your data will not be saved.';return e.returnValue;}});
+ window.addEventListener('pageshow',function(){document.querySelectorAll('#fields input,#fields textarea').forEach(e=>{if(e.type!=='file')e.value='';});try{localStorage.removeItem('seo_wordcounter_draft')}catch(e){}});
+})();
+</script>
 </body>
 </html>
