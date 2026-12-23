@@ -29,7 +29,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 
-VERSION = "2.1.0"
+VERSION = "7.9.0"
 USER_AGENT = "SEOTools/2.0 (website audit bot)"
 MAX_TEXT = 500_000
 STOP = set(
@@ -125,7 +125,8 @@ def readability(text):
         "flesch_reading_ease": round(flesch, 1), "level": level,
         "flesch_kincaid_grade": round(0.39 * asl + 11.8 * asw - 15.59, 1),
         "gunning_fog": round(0.4 * (asl + 100 * len(complex_words) / len(w)), 1),
-        "smog_index": round(1.043 * (len(complex_words) * 30 / s) ** 0.5 + 3.1291, 1),
+        "smog_index": (round(1.043 * (len(complex_words) * 30 / s) ** 0.5 + 3.1291, 1)
+                       if s >= 30 else "N/A — SMOG needs 30+ sentences"),
         "coleman_liau": round(0.0588 * chars / len(w) * 100
                               - 0.296 * s / len(w) * 100 - 15.8, 1),
         "automated_readability_index": round(
@@ -144,15 +145,19 @@ def keyword_extract(text, limit=20):
     if not tokens:
         raise ValueError("Paste some text to extract keywords from.")
     singles = Counter(t for t in tokens if t not in STOP and len(t) > 2)
+    # Phrases must stay inside one sentence/line — never cross a full stop.
+    segments = [[x.lower() for x in words(part)]
+                for part in re.split(r"[.!?。！？\n]+", text) if part.strip()]
 
     def phrases(n):
         out = Counter()
-        for i in range(len(tokens) - n + 1):
-            gram = tokens[i:i + n]
-            if gram[0] in STOP or gram[-1] in STOP:
-                continue
-            if all(len(g) > 2 for g in gram):
-                out[" ".join(gram)] += 1
+        for seg in segments:
+            for i in range(len(seg) - n + 1):
+                gram = seg[i:i + n]
+                if gram[0] in STOP or gram[-1] in STOP:
+                    continue
+                if all(len(g) > 2 for g in gram):
+                    out[" ".join(gram)] += 1
         return out
 
     def fmt(counter):
@@ -682,11 +687,33 @@ def _fetch_once(url, method, max_bytes, timeout):
         truncated = len(body) > max_bytes
         body = body[:max_bytes]
         headers = {k: v for k, v in resp.getheaders()}
-        if headers.get("Content-Encoding", "").lower() == "gzip" and body:
+        encoding = ""
+        for _k, _v in headers.items():
+            if _k.lower() == "content-encoding":
+                encoding = _v.lower()
+        # Some servers send lowercase header names (Wikipedia/ATS) or omit
+        # the header entirely — sniff the gzip magic bytes too, otherwise
+        # the parser reads binary and reports 0 headings/links/images.
+        if body and ("gzip" in encoding or body[:2] == b"\x1f\x8b"):
             try:
                 body = gzip.decompress(body)[:max_bytes]
-            except OSError:
-                pass
+            except (OSError, EOFError):
+                try:  # truncated gzip stream: decompress what we have
+                    import zlib
+                    body = zlib.decompressobj(31).decompress(
+                        body, max_bytes)
+                except Exception:
+                    pass
+        elif body and "deflate" in encoding:
+            try:
+                import zlib
+                body = zlib.decompress(body)[:max_bytes]
+            except Exception:
+                try:
+                    import zlib
+                    body = zlib.decompress(body, -15)[:max_bytes]
+                except Exception:
+                    pass
         return resp.status, headers, body, truncated
     finally:
         try:
@@ -1008,7 +1035,8 @@ def website_audit(url):
         bool(sitemap_page and sitemap_page["status"] == 200),
         f"HTTP {sitemap_page['status']}" if sitemap_page else "not reachable",
         "Publish an XML sitemap and submit it to Search Console.")
-    add("Favicon set", bool(info["favicon"]), info["favicon"] or "Missing",
+    _fav = info["favicon"] if not info["favicon"].startswith("data:") else ""
+    add("Favicon set", bool(_fav), _fav or "Missing",
         "Add a favicon for branding in search results.")
     passed = sum(c["passed"] for c in checks)
     score = round(passed / len(checks) * 100)
@@ -1280,7 +1308,14 @@ def whois_lookup(domain):
             and not _parse_whois(raw)["registrar"]:
         raise ValueError("No WHOIS record found — the domain may be unregistered.")
     result = {"domain": host, "whois_server": server}
-    result.update(_parse_whois(raw))
+    parsed = _parse_whois(raw)
+    if not parsed.get("created"):
+        m = re.search(r"(?im)^created:\s*(\S+)", raw)
+        if m: parsed["created"] = m.group(1)
+    if not parsed.get("registrant_org"):
+        m = re.search(r"(?im)^organisation:\s*(.+)$", raw)
+        if m: parsed["registrant_org"] = m.group(1).strip()
+    result.update(parsed)
     result["raw"] = raw.strip()[:8000]
     return result
 
