@@ -34,8 +34,8 @@
 <meta name="theme-color" content="#ef4444">
 <link rel="icon" href="/favicon.svg?v=bee1" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/styles.css?v=7.9.1">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "On-Page SEO Analyzer", "url": "https://seo-tools-delta-six.vercel.app/tools/onpage/", "description": "Free on-page seo analyzer: score your title, description, H1, content and keyword use. No sign-up, fast and easy to use online.", "applicationCategory": "BusinessApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "TinyBeeLab", "item": "https://seo-tools-delta-six.vercel.app/"}, {"@type": "ListItem", "position": 2, "name": "On-Page SEO Analyzer", "item": "https://seo-tools-delta-six.vercel.app/tools/onpage/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is the On-Page SEO Analyzer free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The On-Page SEO Analyzer is completely free to use online, with no sign-up and no limits on normal use."}}, {"@type": "Question", "name": "How do I use the On-Page SEO Analyzer?", "acceptedAnswer": {"@type": "Answer", "text": "Open the tool above. Enter the website URL in the tool and run the check. Then copy or download your result."}}, {"@type": "Question", "name": "Do I need to install anything?", "acceptedAnswer": {"@type": "Answer", "text": "No. Everything runs in your browser and on our server \u2014 just open the page on your phone, tablet or computer."}}]}, {"@type": "HowTo", "name": "How to use the On-Page SEO Analyzer", "step": [{"@type": "HowToStep", "position": 1, "text": "Click the button to open the On-Page SEO Analyzer."}, {"@type": "HowToStep", "position": 2, "text": "Enter your text, keyword or website URL, or tap Load example."}, {"@type": "HowToStep", "position": 3, "text": "Your result appears instantly as you type, or after you tap Generate/Check where shown."}, {"@type": "HowToStep", "position": 4, "text": "Copy the result, download it, or export it as JSON."}]}]}</script>
+<link rel="stylesheet" href="/styles.css?v=7.9.3">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "On-Page SEO Analyzer", "url": "https://seo-tools-delta-six.vercel.app/tools/onpage/", "description": "Free on-page seo analyzer: score your title, description, H1, content and keyword use. No sign-up, fast and easy to use online.", "applicationCategory": "BusinessApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "TinyBeeLab", "item": "https://seo-tools-delta-six.vercel.app/"}, {"@type": "ListItem", "position": 2, "name": "On-Page SEO Analyzer", "item": "https://seo-tools-delta-six.vercel.app/tools/onpage/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is the On-Page SEO Analyzer free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The On-Page SEO Analyzer is completely free to use online, with no sign-up and no limits on normal use."}}, {"@type": "Question", "name": "How do I use the On-Page SEO Analyzer?", "acceptedAnswer": {"@type": "Answer", "text": "Enter the website URL in the tool and run the check. Then copy or download your result."}}, {"@type": "Question", "name": "Do I need to install anything?", "acceptedAnswer": {"@type": "Answer", "text": "No. Everything runs in your browser and on our server \u2014 just open the page on your phone, tablet or computer."}}]}, {"@type": "HowTo", "name": "How to use the On-Page SEO Analyzer", "step": [{"@type": "HowToStep", "position": 1, "text": "Use the On-Page SEO Analyzer directly on this page."}, {"@type": "HowToStep", "position": 2, "text": "Enter your text, keyword or website URL, or tap Load example."}, {"@type": "HowToStep", "position": 3, "text": "Your result appears instantly as you type, or after you tap Generate/Check where shown."}, {"@type": "HowToStep", "position": 4, "text": "Copy the result, download it, or export it as JSON."}]}]}</script>
 <script>(function(){try{var t=JSON.parse(localStorage.getItem('seo_theme')||'""');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-init');}catch(e){}})();</script>
 <style>html.dark-init body{background:#111827;color:#e5e7eb}html.dark-init .seo-content,html.dark-init .hero{background:#1f2937;color:#e5e7eb}html.dark-init a{color:#f9a8d4}</style>
 </head>
@@ -49,21 +49,43 @@
 <div class="tool-icon" aria-hidden="true">🧭</div>
 <h1>On-Page SEO Analyzer</h1>
 <p>Score your title, description, H1, content and keyword use.</p>
-<p><a class="cta" href="/?tool=onpage">Use the On-Page SEO Analyzer free →</a></p>
-<p class="muted small">Free · No sign-up · Works on phone and computer</p>
 </section>
+<section id="toolView" class="landing-tool" data-tool="onpage">
+<a class="back" href="/">← All tools</a>
+<h2 id="toolTitle" class="tool-title" hidden></h2>
+<p id="toolDesc" class="muted" hidden></p>
+<div class="panel">
+<div id="fields"></div>
+<div id="liveStats" aria-live="polite"></div>
+<div class="actions">
+<button id="runBtn" class="primary" type="button">Run tool</button>
+<button id="sampleBtn" type="button">Load example</button>
+<button id="clearBtn" type="button">Clear</button>
+<button id="copyBtn" type="button" hidden>Copy result</button>
+<button id="downloadBtn" type="button" hidden>Download</button>
+<button id="exportBtn" type="button" hidden>Export JSON</button>
+</div>
+<div id="result" class="result" aria-live="polite"></div>
+</div>
+</section>
+<section id="home" hidden><input id="search" type="search" hidden><button id="searchClear" type="button" hidden>✕</button><div id="searchSuggest" hidden></div><p id="favHint"></p><div id="recentWrap" hidden></div><div id="grid"></div></section>
+<nav id="catNav" hidden></nav><button id="themeBtn" type="button" hidden aria-label="Toggle dark mode">🌙</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="/app.js?v=7.9.3"></script>
+<script>(function(){function hasData(){return [...document.querySelectorAll('#fields input,#fields textarea,#plagText')].some(e=>e.value&&e.value.trim());}window.addEventListener('beforeunload',function(e){if(hasData()){e.preventDefault();e.returnValue='Your data will not be saved.';return e.returnValue;}});})();</script>
+
 <section class="seo-content">
 <h2>What does the On-Page SEO Analyzer do?</h2>
 <p>Score your title, description, H1, content and keyword use. It is one of 209 free online tools on this site, built for bloggers, small businesses, marketers and website owners who want quick, clear answers without installing software or creating an account.</p>
 <h2>How to use it</h2>
 <ol>
-<li>Click the button above to open the On-Page SEO Analyzer.</li>
+<li>Use the On-Page SEO Analyzer directly above — no extra click needed.</li>
 <li>Enter the website URL you want to check.</li>
 <li>Your result appears instantly as you type, or after you tap Generate/Check where shown.</li>
 <li>Copy the result, download it, or export it as JSON to keep or share.</li>
 </ol>
 <h2>Frequently asked questions</h2>
-<h3>Is the On-Page SEO Analyzer free?</h3><p>Yes. The On-Page SEO Analyzer is completely free to use online, with no sign-up and no limits on normal use.</p><h3>How do I use the On-Page SEO Analyzer?</h3><p>Open the tool above. Enter the website URL in the tool and run the check. Then copy or download your result.</p><h3>Do I need to install anything?</h3><p>No. Everything runs in your browser and on our server — just open the page on your phone, tablet or computer.</p>
+<h3>Is the On-Page SEO Analyzer free?</h3><p>Yes. The On-Page SEO Analyzer is completely free to use online, with no sign-up and no limits on normal use.</p><h3>How do I use the On-Page SEO Analyzer?</h3><p>Enter the website URL in the tool and run the check. Then copy or download your result.</p><h3>Do I need to install anything?</h3><p>No. Everything runs in your browser and on our server — just open the page on your phone, tablet or computer.</p>
 <h2>Related tools</h2>
 <ul><li><a href="/tools/website-audit/">🩺 Website SEO Audit</a> — Full audit of any live page: score, 21 checks and fix recommendations.</li><li><a href="/tools/serp/">🔍 SERP Snippet Preview</a> — Preview how your page looks in Google search results (desktop/mobile).</li><li><a href="/tools/meta-analyzer/">🕵️ Meta Tag Analyzer</a> — Fetch any live URL and inspect title, meta, OG, headings, links, schema.</li><li><a href="/tools/broken-links/">⛓️‍💥 Broken Link Checker</a> — Scan a page&#x27;s links and find broken (4xx/5xx) destinations.</li></ul>
 <p><a href="/">← See all 209 free online tools</a></p>

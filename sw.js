@@ -1,7 +1,7 @@
 "use strict";
 /* Offline shell: cache static assets, always fetch API calls live. */
-const CACHE = "seo-tools-v7.9.2";
-const ASSETS = ["./", "index.html", "styles.css?v=6.3.0", "app.js?v=6.3.0",
+const CACHE = "seo-tools-v7.9.3";
+const ASSETS = ["./", "index.html", "styles.css?v=7.9.3", "app.js?v=7.9.3",
   "favicon.svg", "manifest.webmanifest", "og-image.svg"];
 
 self.addEventListener("install", event => {
