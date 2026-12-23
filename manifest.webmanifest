@@ -1,6 +1,6 @@
 {
-  "name": "SEO Tools \u2014 141 Free SEO Tools",
-  "short_name": "SEOTools",
+  "name": "TinyBeeLab \u2014 209 Free Online Tools",
+  "short_name": "TinyBeeLab",
   "id": "/",
   "start_url": ".",
   "scope": ".",
@@ -10,7 +10,7 @@
     "productivity",
     "utilities"
   ],
-  "description": "141 free online tools: audit, keywords, meta tags, sitemap, DNS, SSL and more.",
+  "description": "209 free online tools: SEO, PDF, image, design and calculators.",
   "display": "standalone",
   "background_color": "#111a33",
   "theme_color": "#111a33",

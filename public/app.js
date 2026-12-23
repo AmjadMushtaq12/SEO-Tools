@@ -1,5 +1,5 @@
 "use strict";
-/* SEO Tools frontend v5.1.1 — 171 tools.
+/* SEO Tools frontend v7.9.0 — 209 visible tools.
    Analysis/network tools call the Python backend API; generators and the
    image compressor run instantly in the browser. */
 const esc = s => String(s ?? "").replace(/[&<>"']/g,
@@ -61,6 +61,39 @@ const T = (k, label, ph = "", extra = {}) => ({k, label, type: "text", ph, ...ex
 const TA = (k, label, ph = "", extra = {}) => ({k, label, type: "textarea", ph, ...extra});
 const SEL = (k, label, options, extra = {}) => ({k, label, type: "select", options, ...extra});
 const S = (k, label, options) => ({k, label, type: "select", options});
+const mdHtml = text => {
+  const inline = t => esc(t)
+    .replace(/\$\\rightarrow\$/g, "→").replace(/\\rightarrow/g, "→")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/__([^_]+)__/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const out = []; let list = null;
+  const closeList = () => { if (list) { out.push("</" + list + ">"); list = null; } };
+  String(text || "").split(/\n/).forEach(raw => {
+    const line = raw.trim();
+    const h = line.match(/^(#{1,6})\s+(.*)/);
+    const ul = line.match(/^[-*•]\s+(.*)/);
+    const ol = line.match(/^\d+[.)]\s+(.*)/);
+    if (h) { closeList(); const n = Math.min(4, h[1].length + 1);
+      out.push(`<h${n}>${inline(h[2])}</h${n}>`); }
+    else if (ul || ol) { const tag = ul ? "ul" : "ol";
+      if (list !== tag) { closeList(); out.push("<" + tag + ">"); list = tag; }
+      out.push("<li>" + inline((ul || ol)[1]) + "</li>"); }
+    else if (!line) closeList();
+    else { closeList(); out.push("<p>" + inline(line) + "</p>"); }
+  });
+  closeList();
+  return `<div class="ai-result">${out.join("")}</div>`;
+};
+const aiResult = (text, name) => ({html: mdHtml(text) +
+  '<p class="muted small">AI-generated — review and edit before use. Your text was sent to Google Gemini to generate this.</p>',
+  text: String(text), raw: {result: String(text)},
+  download: name ? {name, content: String(text)} : undefined});
+const CUR = () => SEL("currency", "Currency", ["$", "£", "€", "SAR ", "AED ", "₹"]);
+const fmtMoney = (v, x) => (v && v.currency ? v.currency : "") +
+  Number(x).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const textResult = text => ({html: "<pre>"+String(text).replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</pre>", text: String(text), raw:{result:String(text)}});
 const CHK = (k, label) => ({k, label, type: "checkbox"});
 const URLF = (k, label, ph = "https://example.com") => ({k, label, type: "url", ph});
@@ -270,7 +303,7 @@ async function runDesign(v, w, h, id, isProfile) {
   const blob = await new Promise(r => canvas.toBlob ? canvas.toBlob(r, "image/png") : r(null));
   const url = canvas.toDataURL ? canvas.toDataURL("image/png") : "";
   return {
-    html: `<img src="${url}" alt="${esc(headline)} design preview" style="max-width:100%;height:auto;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25)">
+    html: `<img src="${url}" alt="${esc(headline)} design preview" style="max-width:min(100%,720px);max-height:72vh;width:auto;height:auto;display:block;margin:0 auto;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.25)">
       <div class="actions" style="margin-top:14px"><a class="primary" href="${url}" download="${id}-${w}x${h}.png">⬇ Download PNG (${w}×${h})</a>
       <button type="button" class="ghost" id="editDesignBtn">✏️ Edit design</button></div>`,
     text: `${headline} (${w}x${h})`, raw: {width: w, height: h, headline, subtext: sub, style: v.style},
@@ -357,14 +390,15 @@ const TOOLS = [
  fields: [T("keyword", "Keyword", "e.g. seo tools"), TA("text", "Your text")],
  sample: {keyword: "seo", text: SAMPLE_TEXT},
  run: async v => { const r = await api("/api/keyword-density", v);
-   return jsonResult(r, stats(r) + `<p>${esc(r.advice)}</p>`); }},
+   return jsonResult(r, stats({keyword: r.keyword, occurrences: r.occurrences, total_words: r.total_words, density: r.density_percent + "%"}) + `<p>${esc(r.advice)}</p>`); }},
 
 {id: "readability", icon: "📖", name: "Readability Checker", cat: "Content",
  desc: "Flesch, Gunning Fog, SMOG, Coleman-Liau and grade level scores.",
  fields: [TA("text", "Your text")],
  sample: {text: SAMPLE_TEXT},
  run: async v => { const r = await api("/api/readability", v);
-   return jsonResult(r, stats(r)); }},
+   return jsonResult(r, stats(r) + (r.sentences < 30
+     ? '<p class="muted">SMOG needs 30+ sentences, so it is shown as N/A for short text.</p>' : "")); }},
 
 {id: "keyword-extractor", icon: "🗝️", name: "Keyword Extractor", cat: "Keywords",
  desc: "Extract the most frequent keywords and 2–3 word phrases from text.",
@@ -898,19 +932,30 @@ const TOOLS = [
      html += "<h4>Sample URLs</h4>" + pre(r.sitemap.sample_urls.join("\n"));
    return jsonResult(r, html); }},
 {id: "long-tail-keywords", icon: "🌱", name: "Keyword Ideas Generator", cat: "Keywords",
- desc: "Generate keyword ideas (ideas only, no search-volume data) from a seed keyword using questions, modifiers and intent words.",
- fields: [T("keyword", "Seed keyword", "e.g. seo tools"), T("topic", "Audience / place (optional)", "e.g. small business")],
- sample: {keyword: "seo tools", topic: "small business"},
+ desc: "Generate keyword ideas (ideas only, no search-volume data) from a seed keyword, audience and place.",
+ fields: [T("keyword", "Seed keyword", "e.g. coffee shop"), T("topic", "Audience / place (optional)", "e.g. Dubai remote workers")],
+ sample: {keyword: "coffee shop", topic: "Dubai remote workers"},
  run: v => {
-   const k = (v.keyword || "").trim().toLowerCase();
+   const k = (v.keyword || "").trim().toLowerCase().replace(/\s+/g, " ");
    if (!k) throw new Error("Enter a seed keyword.");
-   const t = (v.topic || "").trim().toLowerCase();
-   const pre = ["best", "free", "top", "cheap", "how to use", "how to choose", "what is", "why use", "online", "professional"];
-   const post = ["for beginners", "for small business", "online free", "without sign up", "step by step", "guide", "tips", "checklist", "examples", "2026"];
-   const out = [...pre.map(p => p + " " + k), ...post.map(p => k + " " + p)];
-   if (t) out.push(k + " for " + t, "best " + k + " for " + t, k + " " + t + " guide");
-   const uniq = [...new Set(out)];
-   return codeResult(uniq.join("\n"), [], {name: "long-tail-keywords.txt", content: uniq.join("\n")});
+   const t = (v.topic || "").trim().toLowerCase().replace(/\s+/g, " ");
+   const groups = {
+     "Questions people ask": [`how to choose a ${k}`, `what makes a good ${k}`,
+       `how much does ${k} cost`, `where is the best ${k}`, `when is ${k} open`],
+     "Comparison / choosing": [`best ${k}`, `top rated ${k}`, `${k} reviews`,
+       `${k} near me`, `affordable ${k}`, `${k} price list`],
+     "Guides & tips": [`${k} guide for beginners`, `${k} tips`, `${k} checklist`,
+       `${k} mistakes to avoid`, `${k} examples`]};
+   if (t) {
+     groups["For your audience / place"] = [`${k} for ${t}`, `best ${k} for ${t}`,
+       `${k} ${t}`, `${t} ${k} guide`, `where ${t} go for ${k}`];
+     groups["Questions people ask"].push(`best ${k} for ${t} near me`);
+   }
+   const text = "Keyword ideas for \"" + k + "\" (ideas only — no search-volume data)\n\n" +
+     Object.entries(groups).map(([g, items]) =>
+       g + ":\n" + [...new Set(items)].map(x => "- " + x).join("\n")).join("\n\n");
+   return {html: mdHtml(text), text, raw: {keyword: k, audience: t, groups},
+     download: {name: "keyword-ideas.txt", content: text}};
  }},
 
 {id: "text-summarizer", icon: "✂️", name: "Text Summarizer", cat: "Content",
@@ -920,7 +965,7 @@ const TOOLS = [
  run: async v => {
    if ((v.text || "").trim().length < 20) throw new Error("Enter at least a sentence or two.");
    const r = await api("/api/ai-text", {mode: "summarize", text: v.text, count: v.count});
-   return codeResult(r.result, [], {name: "summary.txt", content: r.result});
+   return aiResult(r.result, "summary.txt");
  }},
 
 {id: "paraphrasing-tool", icon: "🔄", name: "Paraphrasing Tool", cat: "Content",
@@ -930,7 +975,7 @@ const TOOLS = [
  run: async v => {
    if ((v.text || "").trim().length < 20) throw new Error("Enter at least a sentence or two.");
    const r = await api("/api/ai-text", {mode: "paraphrase", text: v.text});
-   return codeResult(r.result, [], {name: "paraphrased.txt", content: r.result});
+   return aiResult(r.result, "paraphrased.txt");
  }},
 
 {id: "small-text-generator", icon: "ᵃ", name: "Small Text Generator", cat: "Content",
@@ -1205,31 +1250,45 @@ const TOOLS = [
  }},
 
 {id: "percentage-calculator", icon: "％", name: "Percentage Calculator", cat: "Calculators",
- desc: "Work out percentages, percentage increase and decrease in one place.",
- fields: [T("a", "First number", "50"), T("b", "Second number", "200")],
- sample: {a: "50", b: "200"},
+ desc: "Percentage change between two values, plus X% of Y.",
+ fields: [T("a", "Original value", "4200"), T("b", "New value", "4830"),
+   T("pct", "Percent (%) for X% of Y", "15"), T("of", "Value Y for X% of Y", "200")],
+ sample: {a: "4200", b: "4830", pct: "15", of: "200"},
  run: v => {
    const a = parseFloat(v.a), b = parseFloat(v.b);
-   if (isNaN(a) || isNaN(b) || b === 0) throw new Error("Enter two numbers (second cannot be 0).");
-   const pct = (a / b * 100).toFixed(2);
-   const change = ((b - a) / Math.abs(a || 1) * 100).toFixed(2);
-   return jsonResult({percent_of: pct, change_percent: change},
-     stats({result: a + " is " + pct + "% of " + b,
-       change: a + " → " + b + " is " + change + "%"}));
+   const pct = parseFloat(v.pct), of = parseFloat(v.of);
+   const out = {};
+   if (!isNaN(a) && !isNaN(b) && a !== 0) {
+     const change = (b - a) / Math.abs(a) * 100;
+     out.change = `${a.toLocaleString()} → ${b.toLocaleString()} is a ${Math.abs(change).toFixed(2)}% ${change >= 0 ? "increase" : "decrease"} (${change >= 0 ? "+" : ""}${(b - a).toLocaleString()})`;
+     if (b !== 0) out.share = `${a.toLocaleString()} is ${(a / b * 100).toFixed(2)}% of ${b.toLocaleString()}`;
+   }
+   if (!isNaN(pct) && !isNaN(of))
+     out.percent_of = `${pct}% of ${of.toLocaleString()} = ${(pct / 100 * of).toLocaleString(undefined, {maximumFractionDigits: 2})}`;
+   if (!Object.keys(out).length) throw new Error("Enter original and new values, or a percent and a value.");
+   return jsonResult(out, stats(out));
  }},
 
 {id: "bmi-calculator", icon: "⚖️", name: "BMI Calculator", cat: "Calculators",
- desc: "Calculate Body Mass Index from height and weight, with a health category.",
- fields: [T("height", "Height (cm)", "175"), T("weight", "Weight (kg)", "70")],
- sample: {height: "175", weight: "70"},
+ desc: "Calculate Body Mass Index (metric or imperial), with healthy weight range.",
+ fields: [SEL("units", "Units", ["Metric (cm, kg)", "Imperial (inches, lb)"]),
+   T("height", "Height (cm or inches)", "175"), T("weight", "Weight (kg or lb)", "70")],
+ sample: {units: "Metric (cm, kg)", height: "175", weight: "70"},
  run: v => {
-   const h = parseFloat(v.height) / 100, w = parseFloat(v.weight);
-   if (!h || !w) throw new Error("Enter height in cm and weight in kg.");
-   const bmi = w / (h * h);
+   let h = parseFloat(v.height), w = parseFloat(v.weight);
+   if (!(h > 0) || !(w > 0)) throw new Error("Enter your height and weight.");
+   const imperial = String(v.units).startsWith("Imperial");
+   if (imperial) { h = h * 2.54; w = w * 0.45359237; }
+   const hm = h / 100, bmi = w / (hm * hm);
    const cat = bmi < 18.5 ? "Underweight" : bmi < 25 ? "Healthy weight"
      : bmi < 30 ? "Overweight" : "Obese";
-   return jsonResult({bmi: +bmi.toFixed(1), category: cat},
-     stats({bmi: bmi.toFixed(1), category: cat}));
+   const lo = 18.5 * hm * hm, hi = 24.9 * hm * hm;
+   const fmtW = kg => imperial ? (kg / 0.45359237).toFixed(1) + " lb" : kg.toFixed(1) + " kg";
+   return jsonResult({bmi: +bmi.toFixed(1), category: cat,
+       healthy_range: fmtW(lo) + " – " + fmtW(hi)},
+     stats({bmi: bmi.toFixed(1), category: cat,
+       healthy_weight_range: fmtW(lo) + " – " + fmtW(hi)}) +
+     '<p class="muted">BMI is a general guide only, not medical advice. Talk to a health professional for personal advice.</p>');
  }},
 
 {id: "hours-calculator", icon: "⏰", name: "Hours Calculator", cat: "Calculators",
@@ -1622,24 +1681,24 @@ const TOOLS = [
  })},
 {id: "loan-calculator", icon: "🏦", name: "Loan / EMI Calculator", cat: "Calculators",
  desc: "Calculate monthly loan payments (EMI), total interest and total repayment.",
- fields: [T("amount", "Loan amount", "100000"), T("rate", "Annual interest rate (%)", "5"),
-   T("years", "Loan term (years)", "5")],
- sample: {amount: "100000", rate: "5", years: "5"},
+ fields: [CUR(), T("amount", "Loan amount", "100000"), T("rate", "Annual interest rate (%)", "5"),
+   T("years", "Loan term", "5"), SEL("termUnit", "Term unit", ["Years", "Months"])],
+ sample: {currency: "$", amount: "100000", rate: "5", years: "5", termUnit: "Years"},
  run: v => {
-   const P = parseFloat(v.amount), r = parseFloat(v.rate) / 1200, n = parseFloat(v.years) * 12;
+   const P = parseFloat(v.amount), r = parseFloat(v.rate) / 1200, n = v.termUnit === "Months" ? parseFloat(v.years) : parseFloat(v.years) * 12;
    if (!(P > 0) || isNaN(r) || r < 0 || !(n > 0)) throw new Error("Enter a positive amount, a rate of 0 or more, and years above 0.");
    const emi = r === 0 ? P / n : P * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
    const total = emi * n;
    const money = x => x.toLocaleString(undefined, {maximumFractionDigits: 2});
    return jsonResult({monthly_payment: +emi.toFixed(2), total_interest: +(total - P).toFixed(2), total_payment: +total.toFixed(2)},
-     stats({monthly_payment: money(emi), total_interest: money(total - P), total_payment: money(total)}));
+     stats({monthly_payment: fmtMoney(v, emi), total_interest: fmtMoney(v, total - P), total_payment: fmtMoney(v, total)}));
  }},
 
 {id: "compound-interest-calculator", icon: "📈", name: "Compound Interest Calculator", cat: "Calculators",
  desc: "See how savings grow with compound interest over months and years.",
- fields: [T("principal", "Starting amount", "10000"), T("rate", "Annual interest rate (%)", "8"),
+ fields: [CUR(), T("principal", "Starting amount", "10000"), T("rate", "Annual interest rate (%)", "8"),
    T("years", "Years", "10"), SEL("freq", "Compounded", ["Yearly", "Monthly", "Daily"])],
- sample: {principal: "10000", rate: "8", years: "10", freq: "Monthly"},
+ sample: {currency: "$", principal: "10000", rate: "8", years: "10", freq: "Monthly"},
  run: v => {
    const P = parseFloat(v.principal), r = parseFloat(v.rate) / 100, y = parseFloat(v.years);
    if (!P || isNaN(r) || !y) throw new Error("Enter amount, rate and years.");
@@ -1647,34 +1706,40 @@ const TOOLS = [
    const total = P * Math.pow(1 + r / m, m * y);
    const money = x => x.toLocaleString(undefined, {maximumFractionDigits: 2});
    return jsonResult({final_amount: +total.toFixed(2), interest_earned: +(total - P).toFixed(2)},
-     stats({final_amount: money(total), interest_earned: money(total - P), starting_amount: money(P)}));
+     stats({final_amount: fmtMoney(v, total), interest_earned: fmtMoney(v, total - P), starting_amount: fmtMoney(v, P)}));
  }},
 
 {id: "discount-calculator", icon: "🏷️", name: "Discount Calculator", cat: "Calculators",
  desc: "Calculate sale prices, discount amounts and how much you save.",
- fields: [T("price", "Original price", "200"), T("discount", "Discount (%)", "25")],
- sample: {price: "200", discount: "25"},
+ fields: [CUR(), T("price", "Original price", "200"), T("discount", "Discount (%)", "25")],
+ sample: {currency: "$", price: "200", discount: "25"},
  run: v => {
    const p = parseFloat(v.price), d = parseFloat(v.discount);
    if (isNaN(p) || isNaN(d)) throw new Error("Enter price and discount.");
    const save = p * d / 100, final = p - save;
    const money = x => x.toLocaleString(undefined, {maximumFractionDigits: 2});
    return jsonResult({final_price: +final.toFixed(2), you_save: +save.toFixed(2)},
-     stats({final_price: money(final), you_save: money(save), original_price: money(p)}));
+     stats({final_price: fmtMoney(v, final), you_save: fmtMoney(v, save), original_price: fmtMoney(v, p)}));
  }},
 
 {id: "tip-calculator", icon: "🧾", name: "Tip Calculator", cat: "Calculators",
- desc: "Split a restaurant bill with tip between any number of people.",
- fields: [T("bill", "Bill amount", "120"), SEL("tip", "Tip (%)", ["10", "15", "20", "25"]),
+ desc: "Split a restaurant bill with tip (preset or custom %) between people.",
+ fields: [CUR(), T("bill", "Bill amount", "186.40"),
+   SEL("tip", "Tip (%)", ["10", "15", "18", "20", "25"]),
+   T("custom", "Custom tip % (optional, overrides preset)", "e.g. 12.5"),
    T("people", "Number of people", "4")],
- sample: {bill: "120", tip: "15", people: "4"},
+ sample: {currency: "$", bill: "186.40", tip: "18", custom: "", people: "4"},
  run: v => {
-   const bill = parseFloat(v.bill), tip = parseFloat(v.tip), people = Math.max(1, parseInt(v.people, 10) || 1);
-   if (isNaN(bill)) throw new Error("Enter the bill amount.");
+   const bill = parseFloat(v.bill);
+   const tip = v.custom && String(v.custom).trim() !== ""
+     ? parseFloat(v.custom) : parseFloat(v.tip);
+   const people = Math.max(1, parseInt(v.people, 10) || 1);
+   if (isNaN(bill) || isNaN(tip) || tip < 0) throw new Error("Enter the bill amount and a tip %.");
    const tipAmt = bill * tip / 100, total = bill + tipAmt;
-   const money = x => x.toLocaleString(undefined, {maximumFractionDigits: 2});
-   return jsonResult({tip_amount: +tipAmt.toFixed(2), total: +total.toFixed(2), per_person: +(total / people).toFixed(2)},
-     stats({tip_amount: money(tipAmt), total_bill: money(total), per_person: money(total / people)}));
+   return jsonResult({tip_percent: tip, tip_amount: +tipAmt.toFixed(2),
+       total: +total.toFixed(2), per_person: +(total / people).toFixed(2)},
+     stats({tip: tip + "% = " + fmtMoney(v, tipAmt), total_bill: fmtMoney(v, total),
+       per_person: fmtMoney(v, total / people)}));
  }},
 
 {id: "days-between-dates", icon: "📅", name: "Days Between Dates Calculator", cat: "Calculators",
@@ -1790,24 +1855,35 @@ const TOOLS = [
  }},
 
 {id: "color-palette-generator", icon: "🎨", name: "Color Palette Generator", cat: "Images",
- desc: "Generate beautiful color palettes with HEX codes for websites and designs.",
- fields: [SEL("mood", "Mood", ["Random", "Warm", "Cool", "Pastel", "Dark"])],
- sample: {mood: "Cool"},
+ desc: "Generate color palettes by mood with HEX codes. Tap a color to copy it.",
+ fields: [SEL("mood", "Mood", ["Warm", "Cool", "Pastel", "Dark", "Random"]),
+   T("seed", "Seed color HEX (optional)", "e.g. #F97316")],
+ sample: {mood: "Warm", seed: ""},
  run: v => {
-   const ranges = {"Random": [0, 360], "Warm": [0, 60], "Cool": [160, 280], "Pastel": [0, 360], "Dark": [0, 360]}[v.mood];
-   const base = ranges[0] + Math.random() * (ranges[1] - ranges[0]);
-   const colors = Array.from({length: 5}, (_, i) => {
-     const h = Math.round((base + i * 36) % 360);
-     const s = v.mood === "Pastel" ? 65 : 70;
-     const l = v.mood === "Pastel" ? 82 : v.mood === "Dark" ? 22 + i * 6 : 45 + (i % 3) * 10;
-     const c = document.createElement("canvas").getContext("2d");
-     c.fillStyle = `hsl(${h},${s}%,${l}%)`;
-     return c.fillStyle;
-   });
+   const sets = {
+     Warm: [["#7C2D12","#C2410C","#EA580C","#F59E0B","#FDE68A"],
+            ["#831843","#BE123C","#F43F5E","#FB923C","#FEF3C7"],
+            ["#713F12","#A16207","#D97706","#FBBF24","#FFEDD5"]],
+     Cool: [["#0C4A6E","#0369A1","#0EA5E9","#38BDF8","#E0F2FE"],
+            ["#134E4A","#0F766E","#14B8A6","#5EEAD4","#CCFBF1"],
+            ["#1E3A8A","#2563EB","#60A5FA","#93C5FD","#DBEAFE"]],
+     Pastel: [["#FBCFE8","#FDE68A","#BBF7D0","#BFDBFE","#DDD6FE"],
+              ["#FED7AA","#FECACA","#FEF9C3","#D9F99D","#A5F3FC"]],
+     Dark: [["#020617","#0F172A","#1E293B","#334155","#F59E0B"],
+            ["#111827","#1F2937","#374151","#6B7280","#F9FAFB"]],
+     Random: [["#111827","#7C3AED","#EC4899","#F59E0B","#10B981"],
+              ["#0F766E","#F97316","#1D4ED8","#BE185D","#FACC15"]]};
+   const mood = sets[v.mood] ? v.mood : "Random";
+   let colors = [...sets[mood][Math.floor(Math.random() * sets[mood].length)]];
+   const seed = (v.seed || "").trim().toUpperCase();
+   if (seed) {
+     if (!/^#[0-9A-F]{6}$/.test(seed)) throw new Error("Seed color must look like #F97316.");
+     colors = [seed, ...colors.slice(1)];
+   }
    const swatches = colors.map(c =>
-     `<span style="display:inline-block;width:64px;height:64px;border-radius:12px;background:${c};margin:4px" title="${c}"></span>`).join("");
-   return {html: `<p>${swatches}</p>` + pre(colors.join("\n")),
-     text: colors.join("\n"), raw: {colors},
+     `<button type="button" title="Copy ${c}" onclick="navigator.clipboard&&navigator.clipboard.writeText('${c}');this.querySelector('span').textContent='Copied!'" style="display:inline-block;width:96px;height:96px;border-radius:14px;background:${c};margin:4px;border:1px solid #e5e7eb;cursor:pointer;vertical-align:top"><span style="background:rgba(255,255,255,.9);border-radius:6px;padding:2px 6px;font-size:12px;font-weight:700">${c}</span></button>`).join("");
+   return {html: `<p>${esc(mood)} palette — tap a color to copy its HEX. Run again for another ${esc(mood.toLowerCase())} palette.</p><p>${swatches}</p>` + pre(colors.join("\n")),
+     text: colors.join("\n"), raw: {mood, colors},
      download: {name: "color-palette.txt", content: colors.join("\n")}};
  }},
 
@@ -2256,7 +2332,7 @@ const TOOLS = [
      {name: "extracted-text.txt", content: text});
  }},
 {id: "facebook-cover-maker", icon: "🖼️", name: "Facebook Cover Maker", cat: "Design",
- desc: "Design a Facebook Cover cover/banner at the exact 1640×924 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a Facebook Cover design at the exact 1640×924 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2264,7 +2340,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1640, 924, "facebook-cover-maker", false)},
 {id: "youtube-banner-maker", icon: "🖼️", name: "YouTube Banner Maker", cat: "Design",
- desc: "Design a YouTube Banner cover/banner at the exact 2560×1440 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a YouTube Banner design at the exact 2560×1440 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2272,7 +2348,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 2560, 1440, "youtube-banner-maker", false)},
 {id: "twitch-banner-maker", icon: "🖼️", name: "Twitch Banner Maker", cat: "Design",
- desc: "Design a Twitch Banner cover/banner at the exact 1200×480 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a Twitch Banner design at the exact 1200×480 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2280,7 +2356,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1200, 480, "twitch-banner-maker", false)},
 {id: "linkedin-banner-maker", icon: "🖼️", name: "LinkedIn Banner Maker", cat: "Design",
- desc: "Design a LinkedIn Banner cover/banner at the exact 1584×396 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a LinkedIn Banner design at the exact 1584×396 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2288,7 +2364,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1584, 396, "linkedin-banner-maker", false)},
 {id: "facebook-event-cover-maker", icon: "🖼️", name: "Facebook Event Cover Maker", cat: "Design",
- desc: "Design a Facebook Event Cover cover/banner at the exact 1920×1005 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a Facebook Event Cover design at the exact 1920×1005 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2296,7 +2372,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1920, 1005, "facebook-event-cover-maker", false)},
 {id: "soundcloud-banner-maker", icon: "🖼️", name: "SoundCloud Banner Maker", cat: "Design",
- desc: "Design a SoundCloud Banner cover/banner at the exact 2480×520 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a SoundCloud Banner design at the exact 2480×520 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2304,7 +2380,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 2480, 520, "soundcloud-banner-maker", false)},
 {id: "twitter-header-maker", icon: "🖼️", name: "Twitter Header Maker", cat: "Design",
- desc: "Design a Twitter Header cover/banner at the exact 1500×500 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a Twitter Header design at the exact 1500×500 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2312,7 +2388,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1500, 500, "twitter-header-maker", false)},
 {id: "pinterest-board-cover-maker", icon: "🖼️", name: "Pinterest Board Cover Maker", cat: "Design",
- desc: "Design a Pinterest Board Cover cover/banner at the exact 1000×1000 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a Pinterest Board Cover design at the exact 1000×1000 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2320,7 +2396,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1000, 1000, "pinterest-board-cover-maker", false)},
 {id: "zoom-background-maker", icon: "🖼️", name: "Zoom Background Maker", cat: "Design",
- desc: "Design a Zoom Background cover/banner at the exact 1920×1080 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a Zoom Background design at the exact 1920×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2328,7 +2404,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1920, 1080, "zoom-background-maker", false)},
 {id: "etsy-banner-maker", icon: "🖼️", name: "Etsy Banner Maker", cat: "Design",
- desc: "Design an Etsy Banner cover/banner at the exact 3360×840 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design an Etsy Banner design at the exact 3360×840 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2336,7 +2412,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 3360, 840, "etsy-banner-maker", false)},
 {id: "tumblr-banner-maker", icon: "🖼️", name: "Tumblr Banner Maker", cat: "Design",
- desc: "Design a Tumblr Banner cover/banner at the exact 3000×1055 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a Tumblr Banner design at the exact 3000×1055 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "Your tagline or website", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "Your tagline or website"},
@@ -2344,7 +2420,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 3000, 1055, "tumblr-banner-maker", false)},
 {id: "instagram-post-maker", icon: "📱", name: "Instagram Post Maker", cat: "Design",
- desc: "Design a Instagram Post post design at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design an Instagram Post design at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2352,7 +2428,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1080, "instagram-post-maker", false)},
 {id: "instagram-story-maker", icon: "📱", name: "Instagram Story Maker", cat: "Design",
- desc: "Design a Instagram Story post design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design an Instagram Story design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2360,7 +2436,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1920, "instagram-story-maker", false)},
 {id: "facebook-post-maker", icon: "📱", name: "Facebook Post Maker", cat: "Design",
- desc: "Design a Facebook Post post design at the exact 1200×630 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a Facebook Post design at the exact 1200×630 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2368,7 +2444,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1200, 630, "facebook-post-maker", false)},
 {id: "facebook-story-maker", icon: "📱", name: "Facebook Story Maker", cat: "Design",
- desc: "Design a Facebook Story post design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a Facebook Story design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2376,7 +2452,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1920, "facebook-story-maker", false)},
 {id: "facebook-ad-maker", icon: "📱", name: "Facebook Ad Maker", cat: "Design",
- desc: "Design a Facebook Ad post design at the exact 1200×628 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a Facebook Ad design at the exact 1200×628 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2384,7 +2460,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1200, 628, "facebook-ad-maker", false)},
 {id: "twitter-post-maker", icon: "📱", name: "Twitter Post Maker", cat: "Design",
- desc: "Design a Twitter Post post design at the exact 1600×900 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a Twitter Post design at the exact 1600×900 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2392,7 +2468,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1600, 900, "twitter-post-maker", false)},
 {id: "linkedin-post-maker", icon: "📱", name: "LinkedIn Post Maker", cat: "Design",
- desc: "Design a LinkedIn Post post design at the exact 1200×627 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a LinkedIn Post design at the exact 1200×627 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2400,7 +2476,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1200, 627, "linkedin-post-maker", false)},
 {id: "pinterest-pin-maker", icon: "📱", name: "Pinterest Pin Maker", cat: "Design",
- desc: "Design a Pinterest Pin post design at the exact 1000×1500 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a Pinterest Pin design at the exact 1000×1500 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2408,7 +2484,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1000, 1500, "pinterest-pin-maker", false)},
 {id: "tiktok-video-cover-maker", icon: "📱", name: "TikTok Video Cover Maker", cat: "Design",
- desc: "Design a TikTok Video Cover post design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a TikTok Video Cover design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2416,7 +2492,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1920, "tiktok-video-cover-maker", false)},
 {id: "instagram-reel-cover-maker", icon: "📱", name: "Instagram Reel Cover Maker", cat: "Design",
- desc: "Design a Instagram Reel Cover post design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design an Instagram Reel Cover design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2424,7 +2500,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1920, "instagram-reel-cover-maker", false)},
 {id: "youtube-shorts-cover-maker", icon: "📱", name: "YouTube Shorts Cover Maker", cat: "Design",
- desc: "Design a YouTube Shorts Cover post design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a YouTube Shorts Cover design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2432,7 +2508,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1920, "youtube-shorts-cover-maker", false)},
 {id: "youtube-thumbnail-maker", icon: "📱", name: "YouTube Thumbnail Maker", cat: "Design",
- desc: "Design a YouTube Thumbnail post design at the exact 1920×1080 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a YouTube Thumbnail design at the exact 1920×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2440,7 +2516,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1920, 1080, "youtube-thumbnail-maker", false)},
 {id: "whatsapp-story-maker", icon: "📱", name: "WhatsApp Story Maker", cat: "Design",
- desc: "Design a WhatsApp Story post design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a WhatsApp Story design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2448,7 +2524,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1920, "whatsapp-story-maker", false)},
 {id: "snapchat-design-maker", icon: "📱", name: "Snapchat Design Maker", cat: "Design",
- desc: "Design a Snapchat Design post design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a Snapchat Design design at the exact 1080×1920 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Headline Here", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Headline Here"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2456,7 +2532,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1920, "snapchat-design-maker", false)},
 {id: "facebook-profile-picture-maker", icon: "👤", name: "Facebook Profile Picture Maker", cat: "Design",
- desc: "Design a Facebook Profile Picture profile picture at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a Facebook Profile Picture profile picture design at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Name", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Name"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2464,7 +2540,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1080, "facebook-profile-picture-maker", true)},
 {id: "instagram-profile-picture-maker", icon: "👤", name: "Instagram Profile Picture Maker", cat: "Design",
- desc: "Design a Instagram Profile Picture profile picture at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design an Instagram Profile Picture profile picture design at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Name", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Name"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2472,7 +2548,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1080, "instagram-profile-picture-maker", true)},
 {id: "linkedin-profile-picture-maker", icon: "👤", name: "LinkedIn Profile Picture Maker", cat: "Design",
- desc: "Design a LinkedIn Profile Picture profile picture at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a LinkedIn Profile Picture profile picture design at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Name", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Name"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2480,7 +2556,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1080, "linkedin-profile-picture-maker", true)},
 {id: "pinterest-profile-picture-maker", icon: "👤", name: "Pinterest Profile Picture Maker", cat: "Design",
- desc: "Design a Pinterest Profile Picture profile picture at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a Pinterest Profile Picture profile picture design at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Name", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Name"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2488,7 +2564,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1080, "pinterest-profile-picture-maker", true)},
 {id: "soundcloud-profile-picture-maker", icon: "👤", name: "SoundCloud Profile Picture Maker", cat: "Design",
- desc: "Design a SoundCloud Profile Picture profile picture at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a SoundCloud Profile Picture profile picture design at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Name", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Name"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2496,7 +2572,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1080, "soundcloud-profile-picture-maker", true)},
 {id: "tumblr-profile-picture-maker", icon: "👤", name: "Tumblr Profile Picture Maker", cat: "Design",
- desc: "Design a Tumblr Profile Picture profile picture at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a Tumblr Profile Picture profile picture design at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Name", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Name"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2504,7 +2580,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1080, "tumblr-profile-picture-maker", true)},
 {id: "twitch-profile-picture-maker", icon: "👤", name: "Twitch Profile Picture Maker", cat: "Design",
- desc: "Design a Twitch Profile Picture profile picture at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a Twitch Profile Picture profile picture design at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Name", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Name"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2512,7 +2588,7 @@ const TOOLS = [
   {k: "pattern", label: "Pattern", type: "select", options: ["Circles","Diagonal","Grid","None"]}],
  run: v => runDesign(v, 1080, 1080, "twitch-profile-picture-maker", true)},
 {id: "youtube-channel-icon-maker", icon: "👤", name: "YouTube Channel Icon Maker", cat: "Design",
- desc: "Design a YouTube Channel Icon profile picture at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
+ desc: "Design a YouTube Channel Icon profile picture design at the exact 1080×1080 size. Describe it, AI generates the image, download PNG free.",
  sample: {headline: "Your Name", subtext: "@yourhandle", style: "Ocean", pattern: "Circles"},
  fields: [{k: "headline", label: "Main text", type: "text", ph: "Your Name"},
   {k: "subtext", label: "Small text (optional)", type: "text", ph: "@yourhandle"},
@@ -2539,125 +2615,125 @@ const TOOLS = [
    return trafficDashboard(d, cached);
  }},
 {id: "ai-writing-assistant", icon: "✍️", name: "AI Writing Assistant", cat: "Content",
- desc: "Real AI (Gemini) ai writing assistant — review and edit before use.",
+ desc: "Real AI (Gemini) writing assistant — review and edit before use.",
  fields: [TA("text", "Topic, audience, type, tone and instructions")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "write", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "ai-email-writer", icon: "📧", name: "AI Email Writer", cat: "Content",
- desc: "Real AI (Gemini) ai email writer — review and edit before use.",
+ desc: "Real AI (Gemini) email writer — review and edit before use.",
  fields: [TA("text", "Purpose, recipient context and key points")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "email", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "ai-text-rewriter", icon: "🔁", name: "AI Text Rewriter", cat: "Content",
- desc: "Real AI (Gemini) ai text rewriter — review and edit before use.",
+ desc: "Real AI (Gemini) text rewriter — review and edit before use.",
  fields: [TA("text", "Text to rewrite, simplify or expand")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "rewrite", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "grammar-checker", icon: "✅", name: "AI Grammar Checker", cat: "Content",
- desc: "Real AI (Gemini) ai grammar checker — review and edit before use.",
+ desc: "Real AI (Gemini) grammar checker — review and edit before use.",
  fields: [TA("text", "Text to check")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "grammar", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "ai-tone-changer", icon: "🎭", name: "AI Tone Changer", cat: "Content",
- desc: "Real AI (Gemini) ai tone changer — review and edit before use.",
+ desc: "Real AI (Gemini) tone changer — review and edit before use.",
  fields: [TA("text", "Tone + text, e.g. Professional: ...")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "tone", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "business-description-generator", icon: "🏢", name: "Business Description Generator", cat: "Content",
  desc: "Real AI (Gemini) business description generator — review and edit before use.",
  fields: [TA("text", "Business name, industry, services, audience, real differentiators")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "business", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "blog-outline-generator", icon: "🧾", name: "Blog Outline Generator", cat: "Content",
  desc: "Real AI (Gemini) blog outline generator — review and edit before use.",
  fields: [TA("text", "Topic, audience, main keyword")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "outline", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "meeting-notes-generator", icon: "📝", name: "Meeting Notes Generator", cat: "Content",
  desc: "Real AI (Gemini) meeting notes generator — review and edit before use.",
  fields: [TA("text", "Meeting notes or transcript")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "meeting", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "content-ideas-generator", icon: "💡", name: "Content Ideas Generator", cat: "Content",
  desc: "Real AI (Gemini) content ideas generator — review and edit before use.",
  fields: [TA("text", "Topic, industry, audience, platform")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "ideas", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "instagram-caption-generator", icon: "📸", name: "Instagram Caption Generator", cat: "Content",
  desc: "Real AI (Gemini) instagram caption generator — review and edit before use.",
  fields: [TA("text", "Instagram caption about: topic, tone")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "tiktok-script-generator", icon: "🎵", name: "TikTok Script Generator", cat: "Content",
  desc: "Real AI (Gemini) tiktok script generator — review and edit before use.",
  fields: [TA("text", "TikTok video script about: topic, length")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "youtube-title-generator", icon: "▶️", name: "YouTube Title Generator", cat: "Content",
  desc: "Real AI (Gemini) youtube title generator — review and edit before use.",
  fields: [TA("text", "YouTube titles for video about: topic")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "youtube-description-generator", icon: "▶️", name: "YouTube Description Generator", cat: "Content",
  desc: "Real AI (Gemini) youtube description generator — review and edit before use.",
  fields: [TA("text", "YouTube description for video about: topic")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "linkedin-post-generator", icon: "💼", name: "LinkedIn Post Generator", cat: "Content",
  desc: "Real AI (Gemini) linkedin post generator — review and edit before use.",
  fields: [TA("text", "LinkedIn post about: topic, tone")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "facebook-post-generator", icon: "👍", name: "Facebook Post Generator", cat: "Content",
  desc: "Real AI (Gemini) facebook post generator — review and edit before use.",
  fields: [TA("text", "Facebook post about: topic, tone")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "social-bio-generator", icon: "👤", name: "Social Media Bio Generator", cat: "Content",
  desc: "Real AI (Gemini) social media bio generator — review and edit before use.",
  fields: [TA("text", "Bio for platform, who you are, what you do")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "hook-generator", icon: "🪝", name: "Social Media Hook Generator", cat: "Content",
  desc: "Real AI (Gemini) social media hook generator — review and edit before use.",
  fields: [TA("text", "Hooks for content about: topic, platform")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "cta-generator", icon: "📣", name: "CTA Generator", cat: "Content",
  desc: "Real AI (Gemini) cta generator — review and edit before use.",
  fields: [TA("text", "Call-to-action lines for: product/offer")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "social", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "keyword-suggestions", icon: "🔑", name: "Keyword Suggestion Generator", cat: "Keywords",
  desc: "Real AI (Gemini) keyword suggestion generator — review and edit before use.",
  fields: [TA("text", "Seed keyword, industry, country, intent")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "keywords", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 {id: "related-keywords", icon: "🔗", name: "Related Keywords Finder", cat: "Keywords",
  desc: "Real AI (Gemini) related keywords finder — review and edit before use.",
  fields: [TA("text", "Seed keyword for related + long-tail ideas")],
  sample: {text: "A friendly online tools website for creators and small businesses"},
  run: async v => { const d = await api("/api/ai-text", {mode: "keywords", text: v.text});
-   return textResult(d.result + "\n\n(AI-generated — review before use)"); }},
+   return aiResult(d.result); }},
 
 {id: "character-counter", icon: "🔢", name: "Character Counter", cat: "Content",
  desc: "Count characters with/without spaces, words, sentences, paragraphs and lines locally.",
@@ -2680,17 +2756,70 @@ const TOOLS = [
  run: v => { const m={}; (v.text.toLowerCase().match(/[a-z0-9]+/g)||[]).forEach(w=>m[w]=(m[w]||0)+1);
    return textResult(Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([w,c])=>`${w}: ${c}`).join("\n")); }},
 {id: "keyword-clustering", icon: "🗂️", name: "Keyword Clustering Tool", cat: "Keywords",
- desc: "Group keywords by shared tokens (documented token-similarity method, not SERP data).",
+ desc: "Group keywords by shared topic words (stemming method, not SERP data).",
  fields: [TA("text", "Keywords, one per line")], sample: {text: "seo tools\nfree seo tools\npdf merger\nmerge pdf online"},
- run: v => { const ks=v.text.split("\n").map(x=>x.trim()).filter(Boolean), groups={};
-   ks.forEach(k=>{const key=k.toLowerCase().split(/\s+/).sort()[0];(groups[key]=groups[key]||[]).push(k);});
-   return textResult(Object.entries(groups).map(([g,items])=>g+":\n- "+items.join("\n- ")).join("\n\n")); }},
+ run: v => {
+   const ks = [...new Set(v.text.split("\n").map(x => x.trim()).filter(Boolean))];
+   if (ks.length < 2) throw new Error("Enter at least 2 keywords, one per line.");
+   const stop = new Set("the a an and or of to in for on with how what is are best top free online near me".split(" "));
+   const stem = w => w.toLowerCase().replace(/[^a-z0-9]/g, "")
+     .replace(/(ing|edly|ed|es|s)$/, "");
+   const toks = ks.map(k => new Set(k.toLowerCase().split(/\s+/)
+     .map(stem).filter(w => w.length > 2 && !stop.has(w))));
+   const parent = ks.map((_, i) => i);
+   const find = x => parent[x] === x ? x : (parent[x] = find(parent[x]));
+   for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) {
+     const shared = [...toks[i]].filter(w => toks[j].has(w));
+     const jaccard = shared.length / Math.max(1, new Set([...toks[i], ...toks[j]]).size);
+     const buy = t => [...t].some(w => ["buy","order","deliveri","delivery","price","shop"].includes(w) && w !== "shop");
+     const intentClash = buy(toks[i]) !== buy(toks[j]);
+     if (!intentClash && (shared.length >= 2 || (shared.length === 1 && jaccard >= 0.34)))
+       parent[find(i)] = find(j);
+   }
+   const groups = {};
+   ks.forEach((k, i) => { const r = find(i); (groups[r] = groups[r] || []).push(k); });
+   const named = Object.values(groups).map(items => {
+     const freq = {};
+     items.forEach(k => k.toLowerCase().split(/\s+/)
+       .filter(w => stem(w).length > 2 && !stop.has(stem(w)))
+       .forEach(w => { const key = stem(w);
+         freq[key] = freq[key] || {n: 0, word: w};
+         freq[key].n++; if (w.length < freq[key].word.length) freq[key].word = w; }));
+     const label = Object.values(freq).sort((a, b) => b.n - a.n)
+       .slice(0, 2).map(x => x.word).join(" ") || items[0];
+     return {label, items};
+   }).sort((a, b) => b.items.length - a.items.length);
+   const text = named.map(g => "Cluster: " + g.label + " (" + g.items.length + ")\n- " +
+     g.items.join("\n- ")).join("\n\n") +
+     "\n\nMethod: shared topic words with stemming (bean = beans). Not SERP data.";
+   return {html: mdHtml(text), text, raw: {clusters: named},
+     download: {name: "keyword-clusters.txt", content: text}};
+ }},
 {id: "keyword-intent-classifier", icon: "🎯", name: "Keyword Intent Classifier", cat: "Keywords",
  desc: "Heuristic intent estimate: informational, navigational, commercial or transactional.",
  fields: [TA("text", "Keywords, one per line")], sample: {text: "how to merge pdf\nbuy seo tool\nbest pdf editor\ngithub login"},
- run: v => textResult(v.text.split("\n").filter(Boolean).map(k=>{const s=k.toLowerCase();
-   const intent=/buy|price|order|discount/.test(s)?"Transactional":/best|review|vs|top/.test(s)?"Commercial":/login|official|website/.test(s)?"Navigational":"Informational";
-   return `${k} — ${intent} (heuristic estimate)`;}).join("\n"))},
+ run: v => {
+   const brands = "starbucks|mcdonald|amazon|google|youtube|facebook|instagram|twitter|linkedin|github|apple|microsoft|netflix|spotify|nike|adidas|ikea|walmart|target|ebay|paypal|whatsapp|tiktok|snapchat|pinterest|reddit|wikipedia|chatgpt|openai|tinybeelab";
+   const rows = v.text.split("\n").map(x => x.trim()).filter(Boolean).map(k => {
+     const s = " " + k.toLowerCase() + " ";
+     let intent;
+     if (new RegExp("\\b(" + brands + ")\\b").test(s) &&
+         /opening hours|hours|login|sign in|official|website|near me|location|address|menu|contact|phone|app|download/.test(s))
+       intent = "Navigational";
+     else if (/\b(buy|order|price|pricing|cost|discount|coupon|deal|shop|purchase|subscribe|book|hire|rent|delivery|for sale)\b/.test(s))
+       intent = "Transactional";
+     else if (/\b(best|top|review|reviews|vs|versus|compare|comparison|alternative|alternatives|recommended)\b/.test(s))
+       intent = "Commercial";
+     else if (/\b(login|sign in|official site|website|homepage)\b/.test(s))
+       intent = "Navigational";
+     else intent = "Informational";
+     return [esc(k), intent];
+   });
+   if (!rows.length) throw new Error("Enter keywords, one per line.");
+   const text = rows.map(r => r[0].replace(/&amp;/g, "&") + " — " + r[1]).join("\n");
+   return {html: table(rows, ["Keyword", "Intent (heuristic estimate)"]),
+     text, raw: {results: rows.map(r => ({keyword: r[0], intent: r[1]}))}};
+ }},
 {id: "keyword-list-cleaner", icon: "🧽", name: "Keyword List Cleaner", cat: "Keywords",
  desc: "Deduplicate, trim, lowercase and sort a keyword list locally.",
  fields: [TA("text", "Keywords, one per line")], sample: {text: "SEO Tools\nseo tools\n PDF Merger "},
@@ -2707,7 +2836,7 @@ const TOOLS = [
    ls.forEach(l=>l.toLowerCase().match(/[a-z0-9]+/g)?.forEach(w=>{(seen[w]=seen[w]||[]).push(l);}));
    const shared=Object.entries(seen).filter(([,a])=>new Set(a).size>1);
    return textResult(shared.length?shared.map(([w,a])=>`"${w}" in ${new Set(a).size} pages — potential overlap`).join("\n"):"No shared terms found."); }},
-{id: "keyword-metrics-checker", icon: "📈", name: "Keyword Volume & CPC Checker", cat: "Keywords",
+{id: "keyword-metrics-checker", hidden: true, icon: "📈", name: "Keyword Volume & CPC Checker", cat: "Keywords",
  desc: "Verified volume/CPC/difficulty needs an approved data provider — no fake metrics.",
  fields: [T("text", "Keyword")], sample: {text: "seo tools"},
  run: v => textResult("Verified keyword metrics are unavailable. Connect an approved data provider (Google Ads Keyword Planning with API access approval, or licensed provider). AI keyword ideas are available in Keyword Suggestion Generator, labelled separately.")},
@@ -2854,23 +2983,36 @@ const TOOLS = [
  run: v => runDesign(v,1200,628,"property-marketing-maker",false)},
 {id: "mortgage-calculator", icon: "🏠", name: "Mortgage Calculator", cat: "Calculators",
  desc: "Monthly payment, total interest and total paid. Excludes tax/insurance/fees.",
- fields:[T("price","Property price","300000"),T("down","Down payment","60000"),T("rate","Annual rate %","6"),T("years","Years","30")],
- sample:{price:"300000",down:"60000",rate:"6",years:"30"},
+ fields:[CUR(),T("price","Property price","300000"),T("down","Down payment","60000"),T("rate","Annual rate %","6"),T("years","Years","30")],
+ sample:{currency:"$",price:"300000",down:"60000",rate:"6",years:"30"},
  run:v=>{const P=+v.price-+v.down,r=+v.rate/1200,n=+v.years*12;if(!(P>0&&r>=0&&n>0))throw new Error("Check inputs.");
   const m=r===0?P/n:P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1);
-  return textResult(`Loan: ${P.toFixed(2)}\nMonthly payment: ${m.toFixed(2)}\nTotal interest: ${(m*n-P).toFixed(2)}\nTotal paid: ${(m*n).toFixed(2)}\nFormula: M=P·r(1+r)^n/((1+r)^n−1). Excludes tax, insurance, fees.`);}},
+  return textResult(`Loan: ${fmtMoney(v,P)}\nMonthly payment: ${fmtMoney(v,m)}\nTotal interest: ${fmtMoney(v,m*n-P)}\nTotal paid: ${fmtMoney(v,m*n)}\nExcludes tax, insurance, fees.`);}},
 {id: "down-payment-calculator", icon: "💵", name: "Down Payment Calculator", cat: "Calculators",
  desc: "Down payment amount and remaining mortgage.",
- fields:[T("price","Price","300000"),T("pct","Down payment %","20"),T("costs","Other upfront costs","0")],
- sample:{price:"300000",pct:"20",costs:"0"},
- run:v=>{const d=+v.price*+v.pct/100;return textResult(`Down payment: ${d.toFixed(2)}\nMortgage: ${(+v.price-d).toFixed(2)}\nTotal upfront: ${(d+(+v.costs||0)).toFixed(2)}`);}},
+ fields:[CUR(),T("price","Price","300000"),T("pct","Down payment %","20"),T("costs","Other upfront costs (fees, taxes, registration)","0")],
+ sample:{currency:"$",price:"300000",pct:"20",costs:"0"},
+ run:v=>{const d=+v.price*+v.pct/100;return textResult(`Down payment: ${fmtMoney(v,d)}\nMortgage: ${fmtMoney(v,+v.price-d)}\nTotal cash needed upfront: ${fmtMoney(v,d+(+v.costs||0))}`);}},
 {id: "mortgage-affordability", icon: "🧮", name: "Mortgage Affordability Calculator", cat: "Calculators",
- desc: "Estimate affordable price from income and debts. Not lender approval.",
- fields:[T("income","Gross monthly income","6000"),T("debts","Monthly debts","500"),T("down","Down payment","60000"),T("rate","Rate %","6"),T("years","Years","30")],
- sample:{income:"6000",debts:"500",down:"60000",rate:"6",years:"30"},
- run:v=>{const budget=Math.max(0,+v.income*0.36-+v.debts),r=+v.rate/1200,n=+v.years*12;
+ desc: "Estimate affordable price using the 28% housing and 36% total-debt guides. Not lender approval.",
+ fields:[CUR(),T("income","Gross monthly income","12500"),T("debts","Monthly debts","850"),T("down","Down payment","180000"),T("rate","Rate %","5.9"),T("years","Years","25"),T("taxIns","Monthly tax + insurance (estimate)","0")],
+ sample:{currency:"$",income:"12500",debts:"850",down:"180000",rate:"5.9",years:"25",taxIns:"0"},
+ run:v=>{
+  const income=+v.income, debts=+v.debts||0, taxIns=+v.taxIns||0;
+  if(!(income>0)) throw new Error("Enter your gross monthly income.");
+  const housing28=Math.max(0,income*0.28-taxIns);
+  const total36=Math.max(0,income*0.36-debts-taxIns);
+  const budget=Math.min(housing28,total36);
+  const r=+v.rate/1200,n=+v.years*12;
+  if(!(n>0)||isNaN(r)||r<0) throw new Error("Check rate and years.");
   const loan=r===0?budget*n:budget*(Math.pow(1+r,n)-1)/(r*Math.pow(1+r,n));
-  return textResult(`Housing budget (36% DTI guide): ${budget.toFixed(2)}/mo\nEstimated loan: ${loan.toFixed(2)}\nEstimated price: ${(loan+(+v.down||0)).toFixed(2)}\nEstimate only, not lender approval.`);}},
+  return textResult(
+   `28% housing guide: ${fmtMoney(v,housing28)}/mo for mortgage payment\n`+
+   `36% total-debt guide: ${fmtMoney(v,total36)}/mo after debts\n`+
+   `Safe monthly payment used (lower of the two): ${fmtMoney(v,budget)}\n`+
+   `Estimated loan: ${fmtMoney(v,loan)}\nEstimated price: ${fmtMoney(v,loan+(+v.down||0))}\n`+
+   `Estimate only, not lender approval. Add tax/insurance above if you know them.`);}},
+
 {id: "savings-calculator", icon: "🐷", name: "Savings Calculator", cat: "Calculators",
  desc: "Project savings with monthly contributions. Projection, not guarantee.",
  fields:[T("start","Starting savings","1000"),T("monthly","Monthly contribution","200"),T("rate","Annual rate %","4"),T("years","Years","10")],
@@ -2890,17 +3032,22 @@ const TOOLS = [
  run:v=>{const total=+v.initial+(+v.added||0),profit=+v.final-total;
   return textResult(`Profit/loss: ${profit.toFixed(2)}\nReturn: ${(profit/total*100).toFixed(2)}%\nAnnualized approx: ${((Math.pow(+v.final/total,1/+v.years)-1)*100).toFixed(2)}%`);}},
 {id: "gross-to-net-salary", icon: "💼", name: "Gross-to-Net Salary Estimator", cat: "Calculators",
- desc: "Estimate take-home pay with your deduction rate. Official country datasets need verification — no invented tax rates.",
- fields:[S("country","Country",["USA","UK","Canada","Australia"]),T("gross","Annual gross salary","60000"),T("deduct","Total deductions % (tax+payroll, from your payslip/official calc)","22")],
- sample:{country:"USA",gross:"60000",deduct:"22"},
- run:v=>{const net=+v.gross*(1-+v.deduct/100);
-  return textResult(`Country: ${v.country}\nGross: ${(+v.gross).toFixed(2)}\nEstimated deductions: ${(+v.gross-net).toFixed(2)}\nEstimated net/year: ${net.toFixed(2)}\nNet/month: ${(net/12).toFixed(2)}\nNet/week: ${(net/52).toFixed(2)}\nEstimate using your deduction % — not tax advice. Official 2026 datasets pending verification.`);}},
+ desc: "Estimate take-home pay using your own deduction % from your payslip. No invented tax rates.",
+ fields:[S("country","Country (sets currency)",["USA","UK","Canada","Australia","Saudi Arabia","UAE"]),T("gross","Annual gross salary","68500"),T("deduct","Total deductions % (tax + payroll, from your payslip)","28.5")],
+ sample:{country:"UK",gross:"68500",deduct:"28.5"},
+ run:v=>{
+  const sym={USA:"$",UK:"£",Canada:"CA$",Australia:"A$","Saudi Arabia":"SAR ",UAE:"AED "}[v.country]||"";
+  const gross=+v.gross, ded=+v.deduct;
+  if(!(gross>0)||isNaN(ded)||ded<0||ded>=100) throw new Error("Enter gross salary and a deduction % between 0 and 100.");
+  const net=gross*(1-ded/100), f=x=>sym+x.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  return textResult(`Country: ${v.country}\nGross/year: ${f(gross)}\nDeductions (${ded}%): ${f(gross-net)}\nEstimated net/year: ${f(net)}\nNet/month: ${f(net/12)}\nNet/week: ${f(net/52)}\nEstimate using YOUR deduction % — not tax advice. Check your payslip or official calculator for your exact rate.`);}},
+
 {id: "hourly-to-annual-salary", icon: "⏰", name: "Hourly to Annual Salary Converter", cat: "Calculators",
  desc: "Convert hourly wage to weekly, monthly and annual gross.",
- fields:[T("hourly","Hourly wage","25"),T("hours","Hours/week","40"),T("weeks","Weeks/year","52")],
- sample:{hourly:"25",hours:"40",weeks:"52"},
+ fields:[CUR(),T("hourly","Hourly wage","25"),T("hours","Hours/week","40"),T("weeks","Weeks/year","52")],
+ sample:{currency:"$",hourly:"25",hours:"40",weeks:"52"},
  run:v=>{const annual=+v.hourly*+v.hours*+v.weeks;
-  return textResult(`Weekly: ${(+v.hourly*+v.hours).toFixed(2)}\nMonthly avg: ${(annual/12).toFixed(2)}\nAnnual gross: ${annual.toFixed(2)}`);}},
+  return textResult(`Weekly: ${fmtMoney(v,+v.hourly*+v.hours)}\nMonthly avg: ${fmtMoney(v,annual/12)}\nAnnual gross: ${fmtMoney(v,annual)}`);}},
 {id: "salary-increase-calculator", icon: "📊", name: "Salary Increase Calculator", cat: "Calculators",
  desc: "Increase amount and percentage between salaries.",
  fields:[T("old","Current salary","50000"),T("new","New salary","55000")],sample:{old:"50000",new:"55000"},
@@ -3103,8 +3250,8 @@ function showHome() {
   current = null;
   $("#toolView").hidden = true;
   $("#home").hidden = false;
-  setMeta("210 Free Online Tools — SEO, PDF, Image & Design | TinyBeeLab",
-    "210 free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
+  setMeta(VISIBLE_TOOLS.length + " Free Online Tools — SEO, PDF, Image & Design | TinyBeeLab",
+    VISIBLE_TOOLS.length + " free, fast SEO tools: website audit, keyword density, meta tag and schema generators, sitemap and robots.txt generators, DNS, SSL and WHOIS lookup, broken link checker and more. No sign-up.", "/");
   renderNav(); renderGrid();
   const cg0 = $("#catGrid"); if (cg0) cg0.remove(); return;
   let cg = $("#catGrid");
@@ -3181,7 +3328,11 @@ const LIVE_TOOLS = new Set([
   "number-to-words", "word-frequency-counter", "mac-address-generator",
   "online-notepad", "favicon-generator",
   "qr-code-generator", "what-is-my-browser",
-  "facebook-cover-maker", "youtube-banner-maker", "twitch-banner-maker", "linkedin-banner-maker", "facebook-event-cover-maker", "soundcloud-banner-maker", "twitter-header-maker", "pinterest-board-cover-maker", "zoom-background-maker", "etsy-banner-maker", "tumblr-banner-maker", "instagram-post-maker", "instagram-story-maker", "facebook-post-maker", "facebook-story-maker", "facebook-ad-maker", "twitter-post-maker", "linkedin-post-maker", "pinterest-pin-maker", "tiktok-video-cover-maker", "instagram-reel-cover-maker", "youtube-shorts-cover-maker", "youtube-thumbnail-maker", "whatsapp-story-maker", "snapchat-design-maker", "facebook-profile-picture-maker", "instagram-profile-picture-maker", "linkedin-profile-picture-maker", "pinterest-profile-picture-maker", "soundcloud-profile-picture-maker", "tumblr-profile-picture-maker", "twitch-profile-picture-maker", "youtube-channel-icon-maker"
+  "mortgage-calculator", "down-payment-calculator", "mortgage-affordability",
+  "savings-calculator", "simple-interest-calculator", "investment-return-calculator",
+  "gross-to-net-salary", "hourly-to-annual-salary", "salary-increase-calculator",
+  "overtime-calculator", "time-calculator", "keyword-clustering",
+  "keyword-intent-classifier", "facebook-cover-maker", "youtube-banner-maker", "twitch-banner-maker", "linkedin-banner-maker", "facebook-event-cover-maker", "soundcloud-banner-maker", "twitter-header-maker", "pinterest-board-cover-maker", "zoom-background-maker", "etsy-banner-maker", "tumblr-banner-maker", "instagram-post-maker", "instagram-story-maker", "facebook-post-maker", "facebook-story-maker", "facebook-ad-maker", "twitter-post-maker", "linkedin-post-maker", "pinterest-pin-maker", "tiktok-video-cover-maker", "instagram-reel-cover-maker", "youtube-shorts-cover-maker", "youtube-thumbnail-maker", "whatsapp-story-maker", "snapchat-design-maker", "facebook-profile-picture-maker", "instagram-profile-picture-maker", "linkedin-profile-picture-maker", "pinterest-profile-picture-maker", "soundcloud-profile-picture-maker", "tumblr-profile-picture-maker", "twitch-profile-picture-maker", "youtube-channel-icon-maker"
 ]);
 let liveTimer = null;
 function scheduleLiveRun() {
@@ -3254,15 +3405,25 @@ function renderToolInfo(t) {
   const step1 = hasFile
     ? "Choose your file(s) above — they stay in your browser and are never uploaded."
     : t.cat === "Design"
-      ? "Describe your design in the prompt box above."
-      : `Enter your text, keyword or website URL above${t.sample ? " — or tap \u201cLoad example\u201d" : ""}.`;
+      ? "Describe your design in the prompt box above. You can also type your own headline."
+      : t.cat === "Calculators"
+        ? "Enter your numbers above — pick your currency if shown. Results update as you type."
+        : t.cat === "Keywords"
+          ? "Enter your keyword(s) above, one per line where shown."
+          : t.cat === "Analysis" || t.cat === "Technical"
+            ? "Enter the website URL or domain above."
+            : t.cat === "Meta & Schema"
+              ? "Fill in the fields above with your page details."
+              : `Enter your text above${t.sample ? " — or tap \u201cLoad example\u201d" : ""}.`;
   const step3 = hasFile
     ? "Tap Download to save your finished file."
     : t.cat === "Design"
       ? "Tap Download PNG to save your design, or Edit design to change it."
       : t.id === "traffic-checker"
         ? "Read the dashboard: visits, sources, countries and keywords. Results are cached 7 days."
-        : "Copy the result, download it, or export it as JSON to keep or share.";
+        : t.cat === "Calculators"
+          ? "Check the result — amounts use the currency you picked."
+          : "Copy the result, download it, or export it as JSON to keep or share.";
   $("#toolInfo").innerHTML =
     `<h2>What is the ${esc(t.name)} used for?</h2>
      <p>${esc(t.desc)} ${esc(CAT_USES[t.cat] || "")}</p>
@@ -3275,7 +3436,7 @@ function renderToolInfo(t) {
      <p>Yes, it is completely free online with no sign-up.</p>
      <h3>Does it work on my phone?</h3>
      <p>Yes, it works on phones, tablets, laptops and large screens.</p>` +
-    (related.length ? `<h2>Related ${esc(t.cat)} tools</h2><ul>` +
+    (related.length ? `<h2>Related ${esc(catLabel(t.cat))}</h2><ul>` +
       related.map(x => `<li><a href="/tools/${x.id}/">${x.icon} ${esc(x.name)}</a> — ${esc(x.desc)}</li>`).join("") +
       `</ul>` : "");
 }
@@ -3440,42 +3601,89 @@ function setupImageResizer() {
 /* AI Design generator (Gemini via secure server API) */
 function setupAiDesign() {
   if ($("#aiDesignPanel")) return;
+  const isHouse = current && /open-house|real-estate|property/.test(current.id);
   const panel = document.createElement("div");
   panel.id = "aiDesignPanel"; panel.className = "ai-panel";
   panel.innerHTML = `<label for="aiTopic">✨ Describe your design</label>
     <div class="ai-row">
-      <input id="aiTopic" type="text" maxlength="200"
-        placeholder="e.g. Ramadan sale for my shoe shop, 50% off" maxlength="500">
+      <input id="aiTopic" type="text" maxlength="500"
+        placeholder="${isHouse ? "e.g. bright modern villa exterior, sunny day" : "e.g. Ramadan sale for my shop, 50% off"}">
       <button id="aiGenerateBtn" type="button">✨ Generate</button>
     </div>
-    <p id="aiStatus" class="ai-status" aria-live="polite"></p>`;
+    <div class="ai-row" style="margin-top:10px">
+      <input id="aiHeadline" type="text" maxlength="80" placeholder="Your headline text (optional — AI writes one if empty)">
+      <input id="aiSubtext" type="text" maxlength="120" placeholder="Small text (optional)">
+    </div>` +
+    (isHouse ? `<div class="ai-row" style="margin-top:10px;flex-wrap:wrap">
+      <input id="ohAddress" type="text" placeholder="Property address / area">
+      <input id="ohWhen" type="text" placeholder="Open house date & time">
+      <input id="ohPrice" type="text" placeholder="Price (only if real)">
+      <input id="ohBeds" type="text" placeholder="Beds / baths">
+    </div>
+    <label style="margin-top:10px">Property photo (optional, stays in your browser)
+      <input id="ohPhoto" type="file" accept="image/*"></label>
+    <p class="muted small">Only facts you type here are used. Nothing is invented.</p>` : "") +
+    `<p id="aiStatus" class="ai-status" aria-live="polite"></p>
+     <p class="muted small">Your prompt is sent to Google Gemini to generate the image. Free AI has a limit — if it is reached, you still get a text design and can retry the picture after the countdown.</p>`;
   $("#fields").before(panel);
+  let cooldownUntil = 0;
+  const startCooldown = seconds => {
+    cooldownUntil = Date.now() + seconds * 1000;
+    const btn = $("#aiGenerateBtn"), status = $("#aiStatus");
+    const tick = () => {
+      const left = Math.ceil((cooldownUntil - Date.now()) / 1000);
+      if (left <= 0) { btn.disabled = false; btn.textContent = "✨ Generate";
+        status.textContent = "You can try generating the AI picture again now."; return; }
+      btn.disabled = true; btn.textContent = "Wait " + left + "s";
+      setTimeout(tick, 1000);
+    };
+    tick();
+  };
   $("#aiGenerateBtn").addEventListener("click", async () => {
     const topic = $("#aiTopic").value.trim();
     const status = $("#aiStatus"), btn = $("#aiGenerateBtn");
     if (topic.length < 3) { status.textContent = "Please describe your design first."; return; }
+    if (Date.now() < cooldownUntil) return;
     btn.disabled = true;
     btn.innerHTML = '<span class="btn-spinner"></span>Creating…';
-    status.textContent = "⏳ AI is creating your design…";
+    status.textContent = "⏳ AI is generating your image… (10-30 seconds)";
     showLoadBar();
     try {
-      status.textContent = "⏳ AI is generating your image… (10-30 seconds)";
+      let facts = "";
+      if (isHouse) {
+        const parts = [["Address", "#ohAddress"], ["Open house", "#ohWhen"],
+          ["Price", "#ohPrice"], ["Beds/baths", "#ohBeds"]]
+          .map(([label, sel]) => { const el = $(sel);
+            return el && el.value.trim() ? label + ": " + el.value.trim() : ""; })
+          .filter(Boolean);
+        facts = parts.join(" · ");
+        const photo = $("#ohPhoto") && $("#ohPhoto").files[0];
+        if (photo) window._bgImage = await new Promise(res => {
+          const r = new FileReader();
+          r.onload = () => res(r.result); r.onerror = () => res("");
+          r.readAsDataURL(photo);
+        });
+      }
+      const fullTopic = facts ? topic + ". Property facts (use only these): " + facts : topic;
       const [res, imgRes] = await Promise.all([
         fetch("/api/ai-design", {method: "POST", headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({topic, tool: current.name, reference: window._lastDesign || ""})}),
+          body: JSON.stringify({topic: fullTopic, tool: current.name, reference: window._lastDesign || ""})}),
         fetch("/api/ai-image", {method: "POST", headers: {"Content-Type": "application/json"},
-          body: JSON.stringify({topic, tool: current.name, reference: window._lastDesign || ""})})]);
-      const data = await res.json();
+          body: JSON.stringify({topic: fullTopic, tool: current.name, reference: window._lastDesign || ""})})]);
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "AI failed");
-      const imgData = await imgRes.json();
-      if (!imgRes.ok) throw new Error(imgData.error || "AI image failed");
-      window._bgImage = imgData.image;
-      if ($("#f_headline")) $("#f_headline").value = data.headline;
-      if ($("#f_subtext")) $("#f_subtext").value = data.subtext;
+      const imgData = await imgRes.json().catch(() => ({}));
+      const imageOk = imgRes.ok && imgData.image;
+      if (imageOk) window._bgImage = imgData.image;
+      const myHeadline = $("#aiHeadline").value.trim();
+      const mySub = $("#aiSubtext").value.trim();
+      if ($("#f_headline")) $("#f_headline").value =
+        myHeadline || (isHouse && facts ? "Open House" : data.headline);
+      if ($("#f_subtext")) $("#f_subtext").value =
+        mySub || (isHouse && facts ? facts : data.subtext);
       if ($("#f_style")) $("#f_style").value = data.style;
       if ($("#f_pattern")) $("#f_pattern").value = data.pattern;
-      window._lastDesign = `headline: ${data.headline}; subtext: ${data.subtext}; style: ${data.style}; pattern: ${data.pattern}`;
-      status.textContent = "✅ Design ready below — Download it, or press Edit design to change it.";
+      window._lastDesign = `headline: ${$("#f_headline").value}; subtext: ${$("#f_subtext").value}; style: ${data.style}; pattern: ${data.pattern}`;
       await runCurrent();
       const eb = $("#editDesignBtn");
       if (eb) eb.addEventListener("click", () => {
@@ -3483,13 +3691,25 @@ function setupAiDesign() {
         $("#aiTopic").placeholder = "Describe the change… e.g. make headline shorter, use blue colors";
         $("#aiTopic").focus();
         panel.scrollIntoView({behavior: "smooth"});
-        status.textContent = "✏️ Type what to change, then press Generate — AI edits your current design.";
+        status.textContent = "✏️ Type what to change, edit the headline text, then press Generate.";
       });
+      if (!imageOk) {
+        status.textContent = "⚠️ " + (imgData.error ||
+          "Free AI image limit reached.") +
+          " A text design was made below instead — download it, or retry for an AI picture after the countdown.";
+        startCooldown(60);
+      } else {
+        status.textContent = "✅ Design ready below — Download PNG, or edit the headline and Generate again.";
+      }
       $("#result").scrollIntoView({behavior: "smooth"});
     } catch (e) {
       status.textContent = "⚠️ " + e.message;
+      if (/limit/i.test(e.message)) startCooldown(60);
     } finally {
-      btn.disabled = false; btn.textContent = "✨ Generate"; hideLoadBar();
+      if (Date.now() >= cooldownUntil) {
+        btn.disabled = false; btn.textContent = "✨ Generate";
+      }
+      hideLoadBar();
     }
   });
   $("#aiTopic").addEventListener("keydown", e => {
@@ -3501,10 +3721,10 @@ function setupPlagiarism(){
   const fields=$("#fields"), act=document.querySelector(".actions");
   fields.hidden=false; if(act) act.hidden=true; setTimeout(()=>{const a=document.querySelector(".actions"); if(a && current && current.id==="plagiarism-checker" && !lastResult) a.hidden=true;},50);
   fields.innerHTML=`<div class="plag-card">
-   <div class="plag-tabs"><span class="plag-tab active">📝 Text</span><span class="plag-tab" title="Coming with larger plan">Upload</span><span class="plag-tab" title="Coming with larger plan">URL</span></div>
+   <div class="plag-tabs"><span class="plag-tab active">📝 Text</span><span class="plag-tab" aria-disabled="true" style="opacity:.55" title="Not available yet">Upload — coming soon</span><span class="plag-tab" aria-disabled="true" style="opacity:.55" title="Not available yet">URL — coming soon</span></div>
    <textarea id="plagText" rows="9" placeholder="Paste your text here… (100 characters minimum, 100 words maximum free)"></textarea>
    <div class="plag-meta"><span id="plagCount">0 words · 0 characters</span><span>Free limit: 100 words</span></div>
-   <div class="plag-actions"><button id="plagCheck" class="plag-btn" type="button">🔍 Check Plagiarism</button>
+   <p class="muted small">Your text is sent to Winston AI to check it against web sources. Free limit 100 words per check.</p><div class="plag-actions"><button id="plagCheck" class="plag-btn" type="button">🔍 Check Plagiarism</button>
    <button id="plagSample" type="button">Load example</button><button id="plagClear" type="button">Clear</button></div>
    </div>`;
   const ta=$("#plagText"), cnt=$("#plagCount");
@@ -3517,8 +3737,13 @@ function setupPlagiarism(){
     $("#result").innerHTML='<div class="plag-card"><p><span class="spinner"></span> Scanning sources… please wait</p></div>';
     try{ lastResult=await current.run({text:ta.value});
       $("#result").innerHTML=lastResult.html;
-      $("#copyBtn").hidden=false; $("#downloadBtn").hidden=false;
-      if(act) act.hidden=false;
+      if(act) act.hidden=true;
+      $("#result").insertAdjacentHTML("beforeend",
+        '<div class="actions"><button type="button" id="plagCopy">Copy report</button>' +
+        '<button type="button" id="plagDownload">Download report</button></div>');
+      $("#plagCopy").onclick=async()=>{try{await navigator.clipboard.writeText(lastResult.text);toast("Copied ✓");}catch(e){toast("Copy failed");}};
+      $("#plagDownload").onclick=()=>downloadFile(lastResult.download.name,
+        new Blob([lastResult.download.content],{type:"text/plain"}));
     }catch(e){ $("#result").innerHTML=`<div class="err">⚠️ ${esc(e.message)}</div>`; }
     btn.disabled=false; btn.textContent="🔍 Check Plagiarism";
   };
