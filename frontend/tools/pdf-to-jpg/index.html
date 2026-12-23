@@ -34,8 +34,8 @@
 <meta name="theme-color" content="#ef4444">
 <link rel="icon" href="/favicon.svg?v=bee1" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/styles.css?v=7.9.1">
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "PDF to JPG", "url": "https://seo-tools-delta-six.vercel.app/tools/pdf-to-jpg/", "description": "Free pdf to jpg: convert the first page of a PDF into a JPG image, in your browser. No sign-up, fast and easy to use online.", "applicationCategory": "BusinessApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "TinyBeeLab", "item": "https://seo-tools-delta-six.vercel.app/"}, {"@type": "ListItem", "position": 2, "name": "PDF to JPG", "item": "https://seo-tools-delta-six.vercel.app/tools/pdf-to-jpg/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is the PDF to JPG free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The PDF to JPG is completely free to use online, with no sign-up."}}, {"@type": "Question", "name": "Are my files uploaded?", "acceptedAnswer": {"@type": "Answer", "text": "No. PDF and image tools on this site run entirely in your browser, so your files never leave your device."}}, {"@type": "Question", "name": "How do I use the PDF to JPG?", "acceptedAnswer": {"@type": "Answer", "text": "Open the tool, choose your file, then follow the on-screen button if shown and download your result."}}]}, {"@type": "HowTo", "name": "How to use the PDF to JPG", "step": [{"@type": "HowToStep", "position": 1, "text": "Click the button to open the PDF to JPG."}, {"@type": "HowToStep", "position": 2, "text": "Choose your file from your device."}, {"@type": "HowToStep", "position": 3, "text": "Click Run tool."}, {"@type": "HowToStep", "position": 4, "text": "Download your finished file."}]}]}</script>
+<link rel="stylesheet" href="/styles.css?v=7.9.3">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "PDF to JPG", "url": "https://seo-tools-delta-six.vercel.app/tools/pdf-to-jpg/", "description": "Free pdf to jpg: convert the first page of a PDF into a JPG image, in your browser. No sign-up, fast and easy to use online.", "applicationCategory": "BusinessApplication", "operatingSystem": "Any", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "TinyBeeLab", "item": "https://seo-tools-delta-six.vercel.app/"}, {"@type": "ListItem", "position": 2, "name": "PDF to JPG", "item": "https://seo-tools-delta-six.vercel.app/tools/pdf-to-jpg/"}]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is the PDF to JPG free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The PDF to JPG is completely free to use online, with no sign-up."}}, {"@type": "Question", "name": "Are my files uploaded?", "acceptedAnswer": {"@type": "Answer", "text": "No. PDF and image tools on this site run entirely in your browser, so your files never leave your device."}}, {"@type": "Question", "name": "How do I use the PDF to JPG?", "acceptedAnswer": {"@type": "Answer", "text": "Open the tool, choose your file, then follow the on-screen button if shown and download your result."}}]}, {"@type": "HowTo", "name": "How to use the PDF to JPG", "step": [{"@type": "HowToStep", "position": 1, "text": "Use the PDF to JPG directly on this page."}, {"@type": "HowToStep", "position": 2, "text": "Choose your file from your device."}, {"@type": "HowToStep", "position": 3, "text": "Click Run tool."}, {"@type": "HowToStep", "position": 4, "text": "Download your finished file."}]}]}</script>
 <script>(function(){try{var t=JSON.parse(localStorage.getItem('seo_theme')||'""');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark-init');}catch(e){}})();</script>
 <style>html.dark-init body{background:#111827;color:#e5e7eb}html.dark-init .seo-content,html.dark-init .hero{background:#1f2937;color:#e5e7eb}html.dark-init a{color:#f9a8d4}</style>
 </head>
@@ -49,15 +49,38 @@
 <div class="tool-icon" aria-hidden="true">📸</div>
 <h1>PDF to JPG</h1>
 <p>Convert the first page of a PDF into a JPG image, in your browser.</p>
-<p><a class="cta" href="/?tool=pdf-to-jpg">Use the PDF to JPG free →</a></p>
 <p class="muted small">Free · No sign-up · Files stay on your device</p>
 </section>
+<section id="toolView" class="landing-tool" data-tool="pdf-to-jpg">
+<a class="back" href="/">← All tools</a>
+<h2 id="toolTitle" class="tool-title" hidden></h2>
+<p id="toolDesc" class="muted" hidden></p>
+<div class="panel">
+<div id="fields"></div>
+<div id="liveStats" aria-live="polite"></div>
+<div class="actions">
+<button id="runBtn" class="primary" type="button">Run tool</button>
+<button id="sampleBtn" type="button">Load example</button>
+<button id="clearBtn" type="button">Clear</button>
+<button id="copyBtn" type="button" hidden>Copy result</button>
+<button id="downloadBtn" type="button" hidden>Download</button>
+<button id="exportBtn" type="button" hidden>Export JSON</button>
+</div>
+<div id="result" class="result" aria-live="polite"></div>
+</div>
+</section>
+<section id="home" hidden><input id="search" type="search" hidden><button id="searchClear" type="button" hidden>✕</button><div id="searchSuggest" hidden></div><p id="favHint"></p><div id="recentWrap" hidden></div><div id="grid"></div></section>
+<nav id="catNav" hidden></nav><button id="themeBtn" type="button" hidden aria-label="Toggle dark mode">🌙</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="/app.js?v=7.9.3"></script>
+<script>(function(){function hasData(){return [...document.querySelectorAll('#fields input,#fields textarea,#plagText')].some(e=>e.value&&e.value.trim());}window.addEventListener('beforeunload',function(e){if(hasData()){e.preventDefault();e.returnValue='Your data will not be saved.';return e.returnValue;}});})();</script>
+
 <section class="seo-content">
 <h2>What does the PDF to JPG do?</h2>
 <p>Convert the first page of a PDF into a JPG image, in your browser. It is one of 209 free tools on this site, built for bloggers, small businesses, marketers and website owners who want quick, clear results without installing software or creating an account.</p>
 <h2>How to use it</h2>
 <ol>
-<li>Click the button above to open the PDF to JPG.</li>
+<li>Use the PDF to JPG directly above — no extra click needed.</li>
 <li>Choose your PDF or image file from your phone or computer — it stays on your device.</li>
 <li>Click “Run tool” and wait a moment while it works in your browser.</li>
 <li>Download your finished file.</li>
